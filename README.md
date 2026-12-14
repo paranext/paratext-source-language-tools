@@ -1,10 +1,10 @@
 <!-- Attention template README maintainers: The content in the portion of this README following the Template Info section roughly parallels that of the paranext-extension-template. When editing one, please consider whether similar changes should also be made in the other.-->
 
-# paranext-multi-extension-template
+# paratext-source-language-tools
 
-Template for creating multiple Platform.Bible extensions in one repo
+Paratext 10 extensions related to source language analysis of the Bible
 
-<!-- <!-- Opening comment tag for Template Info Section. Ignore this for now. More info in [Hide Template Info](#hide-template-info). -->
+<!-- Opening comment tag for Template Info Section. Ignore this for now. More info in [Hide Template Info](#hide-template-info).
 
 ## Template Info
 

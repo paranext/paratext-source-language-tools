@@ -231,7 +231,8 @@ export function SourceLanguageTools({
   }
 
   return (
-    <div className="tw:flex tw:h-full tw:flex-col tw:bg-background tw:text-foreground">
+    // The full height of the web view, so the toolbar and legend stay put and only the text scrolls
+    <div className="tw:flex tw:h-screen tw:flex-col tw:bg-background tw:text-foreground">
       <div className="tw:flex tw:items-center tw:gap-2 tw:border-b tw:px-2 tw:py-1">
         <ToggleGroup
           type="single"

@@ -15,6 +15,7 @@ import { SltState, SourceLanguageTools } from './components/source-language-tool
 import type { SltView } from './components/aligned-chapter.component';
 import { SLT_STRING_KEYS } from './utils/strings.utils';
 import { goToScrRefInVersification, useScrRefInVersification } from './utils/versification.utils';
+import { pickLinkedSourceWord } from './utils/linked-source-word.utils';
 
 const NO_PACKAGES: never[] = [];
 const NO_WORDS: string[] = [];
@@ -143,9 +144,12 @@ globalThis.webViewComponent = function SourceLanguageToolsWebView({
         candidate.translationWordIds.includes(word.id),
       );
       if (!link) return;
-      const sourceWord = verse.lines
-        .flatMap((line) => line.source)
-        .find((candidate) => link.sourceWordIds.includes(candidate.id));
+      const sourceWord = pickLinkedSourceWord(
+        word.text,
+        verse.lines
+          .flatMap((line) => line.source)
+          .filter((candidate) => link.sourceWordIds.includes(candidate.id)),
+      );
       if (sourceWord) showInLibrary(sourceWord, verse);
     },
     [chapter, showInLibrary],

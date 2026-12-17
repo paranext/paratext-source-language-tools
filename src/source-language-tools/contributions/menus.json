@@ -2,7 +2,17 @@
   "mainMenu": {
     "columns": {},
     "groups": {},
-    "items": []
+    "items": [
+      {
+        "label": "%sourceLanguageTools_mainMenu_open%",
+        "hiddenInterfaceModes": ["simple"],
+        "localizeNotes": "Application main menu > Project > Source Language Tools (opens the Hebrew, Aramaic or Greek text beside an Enhanced Resource)",
+        "iconNameBefore": "book-open",
+        "group": "platform.projectResources",
+        "order": 99,
+        "command": "sourceLanguageTools.open"
+      }
+    ]
   },
   "defaultWebViewTopMenu": {
     "columns": {},
@@ -13,5 +23,7 @@
     "groups": {},
     "items": []
   },
-  "webViewMenus": {}
+  "webViewMenus": {
+    "sourceLanguageTools.sourceLanguageTools": {}
+  }
 }

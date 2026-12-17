@@ -4,8 +4,8 @@
   "supportUrl": "",
   "localizedDisplayInfo": {
     "en": {
-      "displayName": "Paranext Extension Template",
-      "shortSummary": "Base template for a Platform.Bible Extension",
+      "displayName": "Source Language Tools",
+      "shortSummary": "The Hebrew, Aramaic or Greek text clause by clause beside an Enhanced Resource",
       "description": "assets/descriptions/description-en.md"
     }
   }

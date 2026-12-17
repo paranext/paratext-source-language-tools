@@ -29,7 +29,8 @@
     "postinstall": "tsx ./lib/add-remotes.ts",
     "create-extension": "tsx ./lib/create-extension.ts",
     "update-from-templates": "tsx ./lib/update-from-templates.ts",
-    "bump-versions": "tsx ./lib/bump-versions.ts"
+    "bump-versions": "tsx ./lib/bump-versions.ts",
+    "install-packages": "tsx ./src/source-language-tools/lib/install-packages.ts"
   },
   "browserslist": [],
   "peerDependencies": {

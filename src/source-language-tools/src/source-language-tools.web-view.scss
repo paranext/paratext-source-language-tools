@@ -1,0 +1,209 @@
+// Source Language Tools: clause lines, Role colouring and hover highlighting, after the Alignment
+// tool's viewer (clause-view/index.html). Role colours are specific to this view, so they are kept
+// here instead of becoming theme variables.
+
+.slt-chapter,
+.slt-legend {
+  --slt-c-v: #c0392b;
+  --slt-c-s: #1f5fa8;
+  --slt-c-o: #2e7d32;
+  --slt-c-o2: #00796b;
+  --slt-c-io: #a3336d;
+  --slt-c-p: #7b3fa0;
+  --slt-c-vc: #8a4b2a;
+  --slt-c-pp: #b4610f;
+  --slt-c-adv: #7a6a00;
+  --slt-c-aux: #b03a48;
+  --slt-hl-bg: color-mix(in srgb, var(--primary) 22%, transparent);
+  --slt-rule: var(--border);
+}
+
+.dark .slt-chapter,
+.dark .slt-legend {
+  --slt-c-v: #ff8a7a;
+  --slt-c-s: #7fb2ff;
+  --slt-c-o: #7fd18a;
+  --slt-c-o2: #5fd1c0;
+  --slt-c-io: #f08cc0;
+  --slt-c-p: #d29cf0;
+  --slt-c-vc: #d9a07a;
+  --slt-c-pp: #f0a85a;
+  --slt-c-adv: #d6c65a;
+  --slt-c-aux: #ff9aa6;
+}
+
+.slt-chapter {
+  padding: 0.5rem 0.75rem 3rem;
+}
+
+// Each line: the Source text right-aligned to the middle, the verse number in a narrow middle
+// column, the translation left-aligned beside it. Logical properties keep this right for an
+// Aligned translation in a right-to-left language.
+.slt-line {
+  column-gap: 0.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr);
+}
+
+.slt-view-source .slt-line {
+  grid-template-columns: minmax(0, 1fr) 3rem;
+}
+
+.slt-view-translation .slt-line {
+  grid-template-columns: 3rem minmax(0, 1fr);
+}
+
+.slt-verse {
+  border-radius: 4px;
+  padding-block: 0.15rem;
+  scroll-margin-top: 0.5rem;
+}
+
+.slt-verse.slt-current {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.slt-source {
+  line-height: 1.75;
+}
+
+.slt-hebrew {
+  font-family: 'SBL Hebrew', 'Ezra SIL', 'Taamey Frank CLM', Cardo, 'Times New Roman', serif;
+  font-size: 1.5rem;
+}
+
+.slt-greek {
+  font-family: 'SBL Greek', 'Gentium Plus', Cardo, 'Times New Roman', serif;
+  font-size: 1.25rem;
+}
+
+// The Source text sits against the verse number column, and embedded clauses are indented away
+// from it. Hebrew is right-to-left, so that side is its "start"; for Greek it is its "end".
+.slt-hebrew.slt-source {
+  padding-inline-start: calc(var(--slt-depth, 0) * 2rem + 0.6rem);
+  text-align: start;
+}
+
+.slt-greek.slt-source {
+  padding-inline-end: calc(var(--slt-depth, 0) * 2rem + 0.6rem);
+  text-align: end;
+}
+
+.slt-translation {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  padding-inline-start: calc(var(--slt-depth, 0) * 2rem + 0.6rem);
+}
+
+.slt-ref {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 2.2rem;
+  text-align: center;
+}
+
+.slt-verse-number {
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 0.25rem;
+}
+
+.slt-verse-number:hover,
+.slt-verse-number:focus-visible {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.slt-translation-label {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1rem;
+}
+
+.slt-heading-line {
+  margin-top: 0.75rem;
+}
+
+.slt-heading {
+  font-size: 0.95rem;
+  font-weight: 600;
+  grid-column: -2 / -1;
+  margin: 0;
+}
+
+.slt-title,
+.slt-gap {
+  color: var(--muted-foreground);
+}
+
+.slt-title {
+  font-style: italic;
+}
+
+.slt-word {
+  border-radius: 3px;
+  cursor: pointer;
+  outline-offset: 1px;
+}
+
+.slt-word.slt-hl {
+  background: var(--slt-hl-bg);
+}
+
+.slt-word.slt-hl2 {
+  background: color-mix(in srgb, var(--slt-hl-bg) 45%, transparent);
+}
+
+// The words of an occurrence picked in the Library: an outline, so it shows under role colours and
+// stays distinct from the hover highlight
+.slt-word.slt-focus {
+  outline: 2px solid var(--primary);
+}
+
+// Role colouring: each syntactic role has its own colour, named in the legend
+.slt-role-colouring {
+  .slt-r-v {
+    color: var(--slt-c-v);
+  }
+
+  .slt-r-aux {
+    color: var(--slt-c-aux);
+  }
+
+  .slt-r-s {
+    color: var(--slt-c-s);
+  }
+
+  .slt-r-o {
+    color: var(--slt-c-o);
+  }
+
+  .slt-r-o2 {
+    color: var(--slt-c-o2);
+  }
+
+  .slt-r-io {
+    color: var(--slt-c-io);
+  }
+
+  .slt-r-p {
+    color: var(--slt-c-p);
+  }
+
+  .slt-r-vc {
+    color: var(--slt-c-vc);
+  }
+
+  .slt-r-pp {
+    color: var(--slt-c-pp);
+  }
+
+  .slt-r-adv {
+    color: var(--slt-c-adv);
+  }
+}

@@ -34,3 +34,6 @@ temp-build
 .notices
 
 # #endregion
+
+# Alignment packages copied by `npm run install-packages`; their licences keep them out of this repo
+src/source-language-tools/assets/packages/

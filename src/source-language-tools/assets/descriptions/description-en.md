@@ -1,3 +1,3 @@
-Extension template for Platform.Bible. Powered by webpack.
+# Source Language Tools
 
-This is a webpack project template pre-configured to build a Platform.Bible extension. It contains the bare minimum of what an extension needs.
+Shows the Hebrew, Aramaic or Greek text clause by clause beside an Enhanced Resource such as the Berean Standard Bible (BSB+). Point at a word to see the words it is linked to; click a word to look it up in the Library.

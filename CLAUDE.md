@@ -38,7 +38,7 @@ npm run watch
 npm run lint                # eslint (scripts) + stylelint (css/scss)
 npm run lint-fix
 npm run format:check        # prettier; CI runs this and lint
-npm run install-packages [-- <dir>]   # copy Alignment packages into src/source-language-tools/assets/packages/ (gitignored); default ../../alignment/packages
+npm run install-packages [-- <dir>]   # copy Source text and Alignment packages into src/source-language-tools/assets/packages/ (gitignored); default ../../alignment/packages
 npm run package             # production build + zip into release/
 npm run create-extension -- <kebab-name>   # add a new extension under src/ (needs a clean working tree)
 npm run update-from-templates              # pull template updates (needs a clean working tree)

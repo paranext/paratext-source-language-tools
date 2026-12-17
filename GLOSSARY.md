@@ -37,7 +37,7 @@ The standalone application in which **Alignments** are built and corrected and f
 _Avoid_: prototype, original tool, clause view
 
 **Resource package**:
-A prebuilt, read-only bundle of data made by the **Alignment tool**: an **Alignment**, a dictionary, or a collection of other **Background resources**.
+A prebuilt, read-only bundle of data made by the **Alignment tool**: a **Source text**, an **Alignment**, a dictionary, or a collection of other **Background resources**. A Source text is delivered once and shared by every **Aligned translation** aligned to it.
 _Avoid_: database, download, data package
 
 **Link**:

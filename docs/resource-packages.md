@@ -2,55 +2,107 @@
 
 SLT and the Library display **Resource packages**. These are read-only SQLite databases built by the **Alignment tool** (`C:\GitHub\alignment`, private repo `rdeblois1960/alignment`) and opened through Paratext 10's database service (`papi.database`, read-only for extension assets). See [ADR 0001](adr/0001-display-prebuilt-resource-packages.md) for why.
 
-There are three kinds: **Alignment packages** and **Dictionary packages**, which are specified below, and **Background resource packages**, which are not designed yet.
+There are four kinds: **Source text packages**, **Alignment packages** and **Dictionary packages**, which are specified below, and **Background resource packages**, which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
 
-## Alignment package (`<ID>.alignment.sqlite`, format version 1)
+Both Source text and Alignment packages are built by `clause-view/export_packages.py` in the Alignment tool:
 
-One file per **Aligned translation**, for example `BSB.alignment.sqlite`. It holds the clause lines of the **Source text** (WLC for the Old Testament, SBLGNT for the New Testament), the translation's words beside them, and every **Link**.
+    python -I clause-view/export_packages.py --source WLC      # packages/WLC/WLC.source.sqlite
+    python -I clause-view/export_packages.py --source SBLGNT   # packages/SBLGNT/SBLGNT.source.sqlite
+    python -I clause-view/export_packages.py BSB               # packages/BSB/BSB.WLC.alignment.sqlite
+                                                               # and BSB.SBLGNT.alignment.sqlite
 
-It is built by `clause-view/export_packages.py <ID>` in the Alignment tool, which writes it to `packages/<ID>/` together with:
+Each package folder also gets:
 
-- a `.xz` copy;
-- a `.sha256` file for each;
-- `build-info.json`, recording the Alignment tool commit, the build time and a check report;
+- a `.xz` copy of each database;
+- a `.sha256` file for each file;
+- `build-info.json`, recording for each database the Alignment tool commit, the build time and a check report;
 - `LICENSE.md` and `SOURCE.md`.
 
-The exporter takes the clause layout from the viewer data (`clause-view/data-*/<BOOK>.js`) and the precise links from the Scripture Burrito alignment (`<ID>-alignment-sb*/`). The OT uses the `data-<x>` folder and the NT uses `data-<x>-sblgnt`. The exporter stops if it meets a GNT5 or Rahlfs-Hanhart word, so encumbered text can't slip in.
+The exporter takes the clause layout from the viewer data (`clause-view/data-*/<BOOK>.js`) and the precise links from the Scripture Burrito alignment (`<ID>-alignment-sb*/`). The OT uses the `data-<x>` folder and the NT uses `data-<x>-sblgnt`. The exporter stops if it meets a GNT5 or Rahlfs-Hanhart word, so encumbered text can't slip in. SLT installs them with `npm run install-packages` into `assets/packages/<ID>/`.
+
+## Source text package (`<SOURCE>.source.sqlite`, format version 1)
+
+One file per **Source text**: `WLC.source.sqlite` (Old Testament) and `SBLGNT.source.sqlite` (New Testament), later BHS and GNT5 as packages installed by entitlement. It holds the Source text's clause lines and its words with everything SLT shows about them.
 
 ### Tables
 
-| Table                          | One row per                        | Main columns                                                                                                                                                                                                                                                                                                    |
-| ------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package_info`                 | setting (key/value)                | `format` = `slt-alignment`, `format_version`, `translation_id`, `translation_name`, `translation_language`, `translation_versification` (a Paratext versification name, e.g. `English`), `source_text_ot`, `source_text_nt`, `books`, `licence`, `alignment_commit`, `alignment_working_tree_dirty`, `built_at` |
-| `books`                        | book                               | `book` (USFM code), `book_num` (1–66), `testament`, `source_text` (`WLC`/`SBLGNT`), `source_language` (`hbo`/`grc`), `lexicon` (`sdbh`/`sdbg`)                                                                                                                                                                  |
-| `verses`                       | row in the clause view             | `verse_id`, `book`, `chapter`, `verse`, `seq`, `translation_labels`, `headings` (both JSON arrays)                                                                                                                                                                                                              |
-| `lines`                        | clause line                        | `line_id`, `verse_id`, `seq`, `depth` (indent), `title` (a Psalm title shown on the line)                                                                                                                                                                                                                       |
-| `source_tokens`                | Hebrew/Aramaic morph or Greek word | `sid`, `token_id`, `line_id`, `seq`, `surface`, `after`, `lemma`, `gloss`, `morph`, `role`, `phrase`, `hover_group`, `sense_id`, `marble_word_id`, `language`                                                                                                                                                   |
-| `translation_tokens`           | translation word                   | `tid`, `token_id`, `book`, `chapter`, `verse`, `line_id`, `seq`, `pre`, `text`, `post`, `role`, `phrase`, `hover_group`, `gap`, `glue`, `link_flag`                                                                                                                                                             |
-| `links`                        | Link                               | `link`, `link_ref`, `book`, `origin`, `status`, `rule`                                                                                                                                                                                                                                                          |
-| `link_sources`, `link_targets` | word of a Link                     | (`link`, `sid`) and (`link`, `tid`)                                                                                                                                                                                                                                                                             |
+| Table           | One row per                        | Main columns                                                                                                                                                                                                               |
+| --------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package_info`  | setting (key/value)                | `format` = `slt-source`, `format_version`, `source_text_id`, `source_text_name`, `testament` (`OT`/`NT`), `versification` (`Original`), `books`, `licence`, `alignment_commit`, `alignment_working_tree_dirty`, `built_at` |
+| `books`         | book                               | `book` (USFM code), `book_num` (1–66), `source_language` (`hbo`/`grc`), `lexicon` (`sdbh`/`sdbg`), `content_hash`                                                                                                          |
+| `lines`         | clause line with Source text words | `line_key`, `book`, `chapter`, `verse`, `seq`, `depth`                                                                                                                                                                     |
+| `source_tokens` | Hebrew/Aramaic morph or Greek word | `sid`, `token_id`, `line_key`, `seq`, `surface`, `after`, `lemma`, `gloss`, `morph`, `language`, `role`, `phrase`, `sense_id`, `marble_word_id`                                                                            |
 
 ### Meaning of the columns
+
+**`books`**
+
+- `content_hash` is a SHA-256 of the book's lines and words as stored. An Alignment package records the hash it was built against, and SLT does not show a book whose hashes disagree.
+
+**`lines`**
+
+- `line_key` is the `token_id` of the line's first word. It is how an Alignment package points at the line.
+- `chapter` and `verse` are in the Source text's own versification, which Paratext calls `Original`, and `verse` is a string.
+- `seq` orders the lines within the book, and `depth` is the indentation of an embedded clause.
+
+**`source_tokens`**
+
+- `sid` is the word's number within the package. SLT uses it as the word's id.
+- `token_id` is the MACULA id: `o…` for a WLC morph, `n…` for an SBLGNT word. Alignment packages name words by it.
+- In the OT a pronominal suffix is a token of its own, so "his" can link to just the suffix.
+- `after` is the text after the word (a space, maqaf, punctuation, or nothing).
+- `gloss` is MACULA's English gloss. An Alignment package can replace it with a gloss in the translation's language.
+- `morph` is the MACULA morphology code. SLT describes it in the word's tooltip, and it provides the person, gender and number that pronoun agreement in hover highlighting needs.
+- `language` is the word's language from MACULA: `hbo` (Hebrew), `arc` (Aramaic, MACULA's `lang="A"`) or `grc` (Greek). A Hebrew morphology code names its stem with a letter that means something else in Aramaic (`p` is Piel in Hebrew and Pael in Aramaic), so SLT needs it to describe a verb.
+- `role` is the syntactic role used for Role colouring: `v`, `s`, `o`, `o2`, `p`, `pp`, `adv` and so on, or NULL.
+- `phrase` numbers the clause constituent within the book. Hovering lights up all words of one phrase.
+- `sense_id` is the SDBH/SDBG meaning used in this verse: a lexical meaning id (15 digits), or a lexical meaning id and a contextual meaning id joined by `/` (`001155001001000/001155001001009`). It is NULL where there is none, for example on suffixes.
+- `marble_word_id` (14 digits: book, chapter, verse, and an even word number) identifies the word in the Dictionary package and in the Library. Halving the last five digits gives the word number that `lexical.db` uses. It is NULL for the 181 SBLGNT words that have no GNT5 counterpart, and for one WLC word.
+
+### Size
+
+WLC: 469,476 words, 79.9 MB (10.1 MB as `.xz`). SBLGNT: 137,741 words, 23.8 MB (3.1 MB as `.xz`).
+
+## Alignment package (`<ID>.<SOURCE>.alignment.sqlite`, format version 2)
+
+One file per **Aligned translation** and **Source text**, for example `BSB.WLC.alignment.sqlite` and `BSB.SBLGNT.alignment.sqlite`. It holds the clause skeleton, the translation's words beside the lines, and every **Link**. It names Source text words by their MACULA `token_id` and needs the Source text package to be shown.
+
+Format version 1 (`<ID>.alignment.sqlite`) held both Testaments and a copy of the Source text words; SLT no longer reads it.
+
+### Tables
+
+| Table                | One row per                                            | Main columns                                                                                                                                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package_info`       | setting (key/value)                                    | `format` = `slt-alignment`, `format_version`, `translation_id`, `translation_name`, `translation_language`, `translation_versification` (a Paratext versification name, e.g. `English`), `source_text_id`, `testament`, `source_package_built_at`, `books`, `licence`, `alignment_commit`, `alignment_working_tree_dirty`, `built_at` |
+| `books`              | book                                                   | `book`, `book_num`, `testament`, `source_text`, `source_language`, `lexicon`, `source_content_hash`                                                                                                                                                                                                                                   |
+| `verses`             | row in the clause view                                 | `verse_id`, `book`, `chapter`, `verse`, `seq`, `translation_labels`, `headings` (both JSON arrays)                                                                                                                                                                                                                                    |
+| `lines`              | clause line                                            | `line_id`, `verse_id`, `seq`, `depth` (indent), `title` (a Psalm title shown on the line), `line_key`                                                                                                                                                                                                                                 |
+| `source_glosses`     | Source text word glossed in the translation's language | `token_id`, `gloss`                                                                                                                                                                                                                                                                                                                   |
+| `translation_tokens` | translation word                                       | `tid`, `token_id`, `book`, `chapter`, `verse`, `line_id`, `seq`, `pre`, `text`, `post`, `role`, `phrase`, `gap`, `glue`, `link_flag`                                                                                                                                                                                                  |
+| `links`              | Link                                                   | `link`, `link_ref`, `book`, `origin`, `status`, `rule`                                                                                                                                                                                                                                                                                |
+| `link_sources`       | Source text word of a Link                             | (`link`, `token_id`)                                                                                                                                                                                                                                                                                                                  |
+| `link_targets`       | translation word of a Link                             | (`link`, `tid`)                                                                                                                                                                                                                                                                                                                       |
+
+### Meaning of the columns
+
+**`books`**
+
+- `source_content_hash` is the Source text package's `books.content_hash` that the package was built against. SLT shows the book only when the two agree.
 
 **`verses`**
 
 - `chapter` and `verse` are in the **Source text's** versification, and `verse` is a string.
-- An empty `verse` marks a row of translation text that has no Source text.
+- An empty `verse` marks a row of translation text that has no Source text (LSG's Matthew 17:21, for example).
 - `translation_labels` lists the translation verse numbers shown on the row, where they differ from the source verse.
 - `headings` holds the translation's section headings placed before the row.
 
-**`source_tokens`**
+**`lines`**
 
-- `token_id` is the MACULA id: `o…` for a WLC morph, `n…` for an SBLGNT word.
-- In the OT a pronominal suffix is a token of its own, so "his" can link to just the suffix.
-- `after` is the text after the word (a space, maqaf, punctuation, or nothing).
-- `role` is the syntactic role used for Role colouring: `v`, `s`, `o`, `o2`, `p`, `pp`, `adv` and so on, or NULL.
-- `phrase` numbers the clause constituent within the book. Hovering lights up all words of one phrase.
-- `hover_group` numbers the set of words linked to each other, directly or indirectly, within the book. It is a precomputed shortcut for hover highlighting; the precise links are in the `links` tables.
-- `sense_id` is the SDBH/SDBG meaning used in this verse: a lexical meaning id (15 digits), or a lexical meaning id and a contextual meaning id joined by `/` (`001155001001000/001155001001009`). It is NULL where there is none, for example on suffixes.
-- `marble_word_id` (14 digits: book, chapter, verse, and an even word number) identifies the word in `lexical.db` and in the Library. Halving the last five digits gives the word number that `lexical.db` uses. It is NULL for the about 180 SBLGNT words that have no GNT5 counterpart.
-- `language` is the word's language from MACULA: `hbo` (Hebrew), `arc` (Aramaic, MACULA's `lang="A"`) or `grc` (Greek). A Hebrew morphology code names its stem with a letter that means something else in Aramaic (`p` is Piel in Hebrew and Pael in Aramaic), so SLT needs it to describe a verb.
-- `morph` is the MACULA morphology code. It provides the person, gender and number that pronoun agreement in hover highlighting needs.
+- `line_key` names the Source text package's line whose words stand on this line. It is NULL on a line of translation text only. The exporter checks that every Source text line appears once, with the same words and indentation.
+
+**`source_glosses`**
+
+- A gloss in the translation's language (ASVD's Arabic glosses, for example), only for words whose gloss differs from the Source text package's English one. It is empty for BSB.
 
 **`translation_tokens`**
 
@@ -67,18 +119,21 @@ The exporter takes the clause layout from the viewer data (`clause-view/data-*/<
 
 - `link_ref` is the Burrito record id.
 - `origin`/`status` is `manual`/`created` (from the UBS mapping), `automatic`/`needsReview` (inferred, with the inference `rule`), or `manual`/`approved` (corrected by hand).
+- `link_sources.token_id` is a Source text package `token_id`.
 
 ### Typical queries
 
-- **Rows for a chapter:** `verses` → `lines` → `source_tokens` / `translation_tokens`, ordered by `seq` (indexes `verses_ref`, `lines_verse`, `*_line`).
-- **Rows for a translation reference:** look up `translation_tokens` by (`book`, `chapter`, `verse`) to get their `line_id`s.
-- **What a word is linked to:** `link_sources` / `link_targets` through `link` (indexes `link_sources_sid` and `link_targets_tid`).
+`papi.database` opens each file on its own, so SLT joins the two packages in code:
 
-### Size (BSB, format version 1)
+1. **Rows for a chapter:** `verses` → `lines` → `translation_tokens` in the Alignment package, ordered by `seq` (indexes `verses_ref`, `lines_verse`, `translation_tokens_line`).
+2. **Their Source text words:** `source_tokens` in the Source text package by the lines' `line_key`s, passed as one JSON array (`WHERE line_key IN (SELECT value FROM json_each($lineKeys))`, index `source_tokens_line`).
+3. **Their Links:** `link_sources` by those words' `token_id`s and `link_targets` by the chapter's translation words (indexes `link_sources_token` and `link_targets_tid`).
 
-The BSB package holds 607,217 source tokens, 726,115 translation tokens and 396,943 Links. It is 179 MB uncompressed and about 30 MB as `.xz`.
+To find the rows for a translation reference, look up `translation_tokens` by (`book`, `chapter`, `verse`) to get their `line_id`s.
 
-The OT Source text is repeated in every Alignment package. If the size becomes a problem, a later format version could move the Source text into a shared package.
+### Size (BSB, format version 2)
+
+`BSB.WLC`: 282,812 Links, 92.4 MB (9.4 MB as `.xz`). `BSB.SBLGNT`: 114,131 Links, 28.0 MB (3.1 MB as `.xz`). With the two Source text packages, that is 12.5 MB as `.xz` against 25 MB for the BSB package of format version 1, and each further translation adds only its own Alignment packages.
 
 ## Dictionary package (`MARBLE-<lang>.dictionary.sqlite`, format version 1, draft)
 

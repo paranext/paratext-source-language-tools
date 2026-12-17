@@ -167,7 +167,7 @@ The Alignment tool's `clause-view/export_dictionary.py [<lang>]` builds it from 
 
 **What is left out**
 
-- A lexical meaning that SDBH or SDBG marks `IsBiblicalTerm="X"` (no data yet) or `"N"` (not a Biblical term) is left out with its contextual meanings, and so are the `word_meanings` rows that name it. A base form or entry left with no lexical meaning is left out too. The remaining meanings keep their dictionary letters, so a letter can be missing ("a … m" without "n"). The Alignment tool's own viewer still shows these meanings.
+- A lexical meaning that SDBH or SDBG marks `IsBiblicalTerm="X"` (no data yet) or `"N"` (not a Biblical term), or whose gloss is "NO DATA YET" whatever its mark, is left out with its contextual meanings, and so are the `word_meanings` rows that name it. A base form or entry left with no lexical meaning is left out too. The remaining meanings keep their dictionary letters, so a letter can be missing ("a … m" without "n"). The Alignment tool's own viewer still shows these meanings.
 - Some SDBH entries give a contextual meaning only its last nine digits (`001001003`); the exporter puts the entry's six digits in front, here and in `word_meanings`.
 
 **`entries`**

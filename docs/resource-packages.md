@@ -143,7 +143,7 @@ One file per interface language, for example `MARBLE-en.dictionary.sqlite`. It h
 
 The Alignment tool's `clause-view/export_dictionary.py [<lang>]` builds it from the same data its viewer uses: `clause-view/sdbh.py <lang> SDBH|SDBG` reads `marble-lexicon` and writes `sdbh[-<lang>]/` and `sdbg[-<lang>]/`. Like an Alignment package, it is written to `packages/MARBLE-<lang>/` with a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md` and `SOURCE.md`.
 
-**Licence.** SDBH and SDBG are © United Bible Societies. The package is distributed only with Paratext, on the same terms as `lexical.db`: downloaded when the app is built, never committed to a public repo, and always with its licence files. English ships first; another language ships once its licence is confirmed.
+**Licence.** SDBH and SDBG are © United Bible Societies. The package is distributed on the same terms as `lexical.db`: portions are licensed under CC BY-SA 4.0, and the rest are permitted for distribution in Paratext only. Like `lexical.db`, it is published to paranext/dependencies (`dictionary-package/`) and downloaded when the app is built, never committed to a code repo, and always travels with its licence files, which repeat `lexical-db`'s notices. English ships first; another language ships once its licence is confirmed.
 
 ### Tables
 

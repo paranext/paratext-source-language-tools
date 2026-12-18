@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "author": "Paranext",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "prebuild": "ts-node ./webpack/notices-build-id.ts",
     "prebuild:production": "ts-node ./webpack/notices-build-id.ts",

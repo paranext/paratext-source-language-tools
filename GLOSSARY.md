@@ -32,6 +32,14 @@ _Avoid_: Dictionary (for the whole window), Background Resources, Enhanced Resou
 The **Library** tab for the thematic handbooks (Animals, Plants, Human-made Things and the like), whose articles Paratext 9 showed as an Enhanced Resource's Encyclopedia.
 _Avoid_: thematic dictionary, handbook (for the tab)
 
+**Handbook**:
+One of the UBS thematic handbooks the **Encyclopedia** shows: Fauna (Animals in the Bible), Flora (Plants and Trees in the Bible) and Realia (Human-made Things in the Bible). Its **Handbook articles** form a tree of numbered topics (Fauna › 2 Mammals › 2.3 Apes › 2.3.1 Baboon).
+_Avoid_: thematic lexicon (the source files' own name), FFR
+
+**Handbook article**:
+One numbered topic of a **Handbook**, with its Hebrew or Greek words and their verses, and sections such as Discussion, Description and Translation. It is linked to the Source text words it is about, and opens in a floating window.
+_Avoid_: article (alone: the Articles tab is a different resource), entry (a dictionary's)
+
 **Alignment tool**:
 The standalone application in which **Alignments** are built and corrected and from which every **Resource package** is made. **SLT** and the **Library** follow its design.
 _Avoid_: prototype, original tool, clause view

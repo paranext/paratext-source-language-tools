@@ -2,7 +2,7 @@
 
 SLT and the Library display **Resource packages**. These are read-only SQLite databases built by the **Alignment tool** (`C:\GitHub\alignment`, private repo `rdeblois1960/alignment`) and opened through Paratext 10's database service (`papi.database`, read-only for extension assets). See [ADR 0001](adr/0001-display-prebuilt-resource-packages.md) for why.
 
-There are four kinds: **Source text packages**, **Alignment packages** and **Dictionary packages**, which are specified below, and **Background resource packages**, which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
+There are five kinds: **Source text packages**, **Alignment packages**, **Dictionary packages** and **Encyclopedia packages**, which are specified below, and packages for the other **Background resources** (images, maps, textual notes and the like), which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
 
 Both Source text and Alignment packages are built by `clause-view/export_packages.py` in the Alignment tool:
 
@@ -210,3 +210,89 @@ The Alignment tool's `clause-view/export_dictionary.py [<lang>]` builds it from 
 - `rn` notes and per-occurrence callers assume the notes are per entry; check the SDBG notes, which are longer.
 - 13 SDBH contextual meanings have no type; the exporter stores them as `CON`.
 - `lexicon_versions` is empty until `marble-lexicon` carries a version the exporter can read.
+
+## Encyclopedia package (`MARBLE-<lang>.encyclopedia.sqlite`, format version 1, draft)
+
+> **Draft for review** (2026-12-19). Written by the Alignment tool's `clause-view/export_encyclopedia.py [<lang>]`; read by the Library (`platform-lexical-tools/src/library/library-encyclopedia.model.ts` in paranext-core).
+
+One file per interface language, for example `MARBLE-en.encyclopedia.sqlite`, with an `images/` folder beside it. It holds the three UBS **Handbooks** that the Library's **Encyclopedia** tab shows: Fauna (_Animals in the Bible_), Flora (_Plants and Trees in the Bible_) and Realia (_Human-made Things in the Bible_), each a tree of **Handbook articles**, together with the Source text words each article is linked to and the images the articles show.
+
+The exporter reads:
+
+- the handbooks, version 1.1, from UBS's open-licence release (`ubs-open-license/flora-fauna-realia/XML/<HANDBOOK>_1.1_<lang>.xml`, github.com/ubsicap/ubs-open-license). English, Simplified Chinese (`zh-Hans`) and Traditional Chinese (`zh-Hant`) exist. Only these copies are cleared to ship; the copies in `marble-lexicon` are not read;
+- the `ThematicLinks` of the full MARBLE index (`marble-indexes/Full/MARBLELinks-<book>.XML`), the links the Alignment tool's viewer lists;
+- the English Dictionary package (`packages/MARBLE-en/MARBLE-en.dictionary.sqlite`), for the dictionary entry of each linked word;
+- with `--images <folder>`, the handbooks' images (the `Fauna`, `Flora` and `Realia` folders UBS publishes as `Fauna.zip`, `Flora.zip` and `Realia.zip`). Without it, the images already in the package's `images/` folder are kept.
+
+Like the other packages, it is written to a folder of its own, `packages/MARBLE-<lang>-encyclopedia/`, with its `images/` folder, a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md` and `SOURCE.md`. The Library installs it into `assets/encyclopedia-package/` (`npm run install-encyclopedia-package -- <folder>`).
+
+**Licence.** The handbooks' text is © United Bible Societies, 2025, licensed under CC BY-SA 4.0 (Fauna adapted from Edward R. Hope, _All Creatures Great and Small_, © 2005 UBS; Flora from Robert Koops, _Each According to its Kind_, © 2012 UBS; Realia from Ray Pritz, _The Works of Their Hands_, © 2009 UBS). The images are those UBS publishes with the handbooks. Each carries its own copyright line (UBS, Wikimedia Commons contributors, Pixabay and others), which the package keeps and the Library shows under the image. The package is published to paranext/dependencies (`encyclopedia-package/`) like the Dictionary package and travels with its licence files.
+
+### Tables
+
+| Table            | One row per                                      | Main columns                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package_info`   | setting (key/value)                              | `format` = `slt-encyclopedia`, `format_version`, `language` (BCP 47), `handbooks` (`FAUNA,FLORA,REALIA`), `handbook_version` (`1.1`), `licence`, `dictionary_package_built_at`, `alignment_commit`, `alignment_working_tree_dirty`, `built_at` |
+| `handbooks`      | Handbook                                         | `handbook` (`FAUNA`, `FLORA`, `REALIA`), `seq`, `title`, `short_title`, `attribution`                                                                                                                                                          |
+| `articles`       | Handbook article                                 | `handbook`, `article_key`, `parent_key`, `seq`, `depth`, `title`, `thumbnail_image_id`                                                                                                                                                         |
+| `sections`       | section of an article                            | `handbook`, `article_key`, `seq`, `kind`, `heading`, `subheading`, `paragraphs` (JSON array)                                                                                                                                                   |
+| `section_lemmas` | Hebrew, Aramaic or Greek word a section is about | `handbook`, `article_key`, `section_seq`, `seq`, `language`, `lemma`, `transliteration`, `references` (JSON array of MARBLE word ids)                                                                                                          |
+| `images`         | image                                            | `image_id`, `file`, `width`, `height`, `collection`, `copyright`, `caption`, `description`                                                                                                                                                     |
+| `word_articles`  | link from a Source text word to an article       | `marble_word_id`, `book_num`, `chapter`, `verse`, `handbook`, `article_key`, `source` (`handbook`, `index` or `both`)                                                                                                                          |
+| `entry_articles` | link from a dictionary entry to an article       | `lexicon` (`SDBH`/`SDBG`), `entry_id`, `handbook`, `article_key`, `word_count`                                                                                                                                                                 |
+
+### Meaning of the columns
+
+**`handbooks` and `articles`**
+
+- `title` is the handbook's title in the package's language (_Animals in the Bible_); `short_title` is the name used in a summary (_Fauna_, _Animaux_ …); `attribution` is the copyright and adaptation line the article window shows at its foot.
+- `article_key` is the handbook's own number (`2.3.1`); with `handbook` it is the key used everywhere, and in cross-references (`FAUNA:2.3.1`). Key `0` is the handbook's contents and introduction.
+- `parent_key` is the key one level up (`2.3` for `2.3.1`), and empty for a top-level topic. `depth` counts the dots (0 for `2`). `seq` is the order in the handbook's file, which is the contents order.
+- `thumbnail_image_id` is the article's first image, for the summary's thumbnail; NULL when the article has none, or its image is missing.
+
+**`sections`**
+
+- `kind` is the section's `Content` in lower case: `reference` or `references` (the words the article is about), `discussion`, `description`, `description and usage`, `usage`, `special significance or symbolism`, `translation`, `other`; empty for an untyped section (an article's opening text).
+- `heading` and `subheading` keep the handbook's text, without the trailing colon (`Discussion`).
+- `paragraphs` is a JSON array of strings, one per paragraph, in a small markup the Library renders. It is well-formed XML content, with `&amp;`, `&lt;` and `&gt;` escaped, and these elements only (the exporter stops on any other):
+  - `<i>`, `<b>`, `<u>`, `<sup>`: italics, bold, underline, superscript;
+  - `<a>NIV</a>`: an abbreviation (a translation's name), shown as it is;
+  - `<s>BBBCCCVVVWWWWW</s>`, `<s>BBBCCCVVVWWWWW-BBBCCCVVVWWWWW</s>`, or several of these separated by spaces: Scripture references and ranges, as MARBLE word ids without the handbook's `H`, `A` or `G` prefix, a final `00000`/`01000` meaning the whole verse; the Library shows each as a reference and moves to it when clicked. References to deuterocanonical books (`L`/`V` prefixes), which the Source texts lack, stay as text;
+  - `<l target="FAUNA:2.3.1">Baboon</l>`: a link to another article (Realia's links that carry their target in their text, `2.15.1 Scythe<REALIA:2.15.1>`, are written the same way);
+  - `<img id="WEB-0006_addax"/>`: an image, by its `images.image_id`.
+
+**`section_lemmas`**
+
+- One row per word in a `reference`/`references` section: `language` as the handbook gives it (`Hebrew`, `Aramaic`, `Greek`), the `lemma` in Hebrew or Greek script, its `transliteration`, and the occurrences the handbook lists, as 14-digit MARBLE word ids without the handbook's `H`, `A` or `G` prefix (references to deuterocanonical books are left out).
+
+**`images`**
+
+- `image_id` is the handbooks' own id (`WEB-0006_addax`, `fauna-table1_en`); an image shown in two articles has one row.
+- `file` is its name in the package's `images/` folder, scaled so that its longer side is at most 1,200 pixels and saved as WebP (quality 82, and 90 for PNG sources, which are drawings and tables); a 320-pixel copy with the same name is in `images/thumbnails/`. `file` is NULL when the image was not found; the Library then leaves it out. `width` and `height` are the scaled size.
+- `collection`, `copyright`, `caption` and `description` are the handbook's. `copyright` is empty for UBS's own images.
+
+**`word_articles`**
+
+- One row per (word, article) pair found in **either** source: the article's own `references` sections, or the MARBLE index's `ThematicLinks` (`Fauna:2.2`, any case). `source` says which. The two overlap only in part (for Realia, 7,106 pairs are in both, 7,590 only in the handbook and 5,784 only in the index), so both are kept. Index links that name no article in the handbook are left out and counted in the build report.
+- `book_num`, `chapter` and `verse` are read from the word id, in the Source text's versification (`Original`), as the Dictionary package's occurrences are.
+
+**`entry_articles`**
+
+- The dictionary entry of each linked word, through the English Dictionary package's `word_meanings` (the entry id is the lexical meaning's first six digits followed by nine zeros), and how many of the entry's words link to the article. The Library's **This word** group reads it, so a clicked word finds the articles linked to any occurrence of the same dictionary entry. Words the Dictionary package gives no meaning (left-out meanings, words without an entry) have no row here.
+
+### Typical queries
+
+- **This word:** `entry_articles` by (`lexicon`, `entry_id`), ordered by `word_count` descending.
+- **This verse / chapter / book:** `word_articles` by (`book_num`, `chapter`, `verse`), (`book_num`, `chapter`) or `book_num` (index `word_articles_ref`), counted per article and ordered by that count; an article already listed in a narrower group is left out of a wider one.
+- **Summary:** `articles` with its ancestors (by `parent_key`) for the path, the first `section_lemmas` rows for the lemmas, and `thumbnail_image_id` for the thumbnail.
+- **Article:** `articles`, `sections` and `section_lemmas` by (`handbook`, `article_key`), its children (`parent_key`), and the `images` its paragraphs name.
+- **Contents:** `articles` by `handbook`, ordered by `seq`.
+
+### Open questions
+
+- The Chinese files number a few articles differently from the English ones (Fauna has 119 articles in Chinese and 114 in English); a Chinese package is built only once the Library picks packages by interface language.
+- Four English image files named in Realia were not found in the published image folders (`WEB-0969_harness_bridle_en`, `WEB-0380_slings_en`, `WEB-0934_sheaf`, `WEB-0406_threshold_en`), and one is truncated (`WEB-0817_snake.jpg`); they are left out.
+
+### Size
+
+`MARBLE-en` (built 2026-12-19): 762 articles (Fauna 114, Flora 141, Realia 507), 2,427 sections, 2,205 lemmas, 741 images; 26,447 word links (10,552 in both sources, 9,785 only in the handbooks, 6,110 only in the index) and 2,054 entry links. The database is **6.4 MB, 1.2 MB as `.xz`**; the images take 124 MB (115 MB scaled, 9 MB thumbnails).

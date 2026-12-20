@@ -215,18 +215,21 @@ The Alignment tool's `clause-view/export_dictionary.py [<lang>]` builds it from 
 
 > **Draft for review** (2026-12-19). Written by the Alignment tool's `clause-view/export_encyclopedia.py [<lang>]`; read by the Library (`platform-lexical-tools/src/library/library-encyclopedia.model.ts` in paranext-core).
 
-One file per interface language, for example `MARBLE-en.encyclopedia.sqlite`, with an `images/` folder beside it. It holds the three UBS **Handbooks** that the Library's **Encyclopedia** tab shows: Fauna (_Animals in the Bible_), Flora (_Plants and Trees in the Bible_) and Realia (_Human-made Things in the Bible_), each a tree of **Handbook articles**, together with the Source text words each article is linked to and the images the articles show.
+One file per interface language, for example `MARBLE-en.encyclopedia.sqlite`. It holds the three UBS **Handbooks** that the Library's **Encyclopedia** tab shows: Fauna (_Animals in the Bible_), Flora (_Plants and Trees in the Bible_) and Realia (_Human-made Things in the Bible_), each a tree of **Handbook articles**, together with the Source text words each article is linked to and the images the articles show.
+
+**The pictures are not in the package.** The Handbooks' images belong to the MARBLE image set (`marble-image-metadata/IMAGES.XML`), which the Library's Images and Maps tabs will also show, so they are delivered once, with that set, and not again with each package that shows them. The package names each image by its **MARBLE image id** and keeps its caption and copyright line. Until the Library reaches the image set, it shows each image as a placeholder with its caption and copyright line; a development build can carry scaled copies in an `images/` folder beside the database, which the Library then shows (user decision, 2026-12-20).
 
 The exporter reads:
 
 - the handbooks, version 1.1, from UBS's open-licence release (`ubs-open-license/flora-fauna-realia/XML/<HANDBOOK>_1.1_<lang>.xml`, github.com/ubsicap/ubs-open-license). English, Simplified Chinese (`zh-Hans`) and Traditional Chinese (`zh-Hant`) exist. Only these copies are cleared to ship; the copies in `marble-lexicon` are not read;
 - the `ThematicLinks` of the full MARBLE index (`marble-indexes/Full/MARBLELinks-<book>.XML`), the links the Alignment tool's viewer lists;
 - the English Dictionary package (`packages/MARBLE-en/MARBLE-en.dictionary.sqlite`), for the dictionary entry of each linked word;
-- with `--images <folder>`, the handbooks' images (the `Fauna`, `Flora` and `Realia` folders UBS publishes as `Fauna.zip`, `Flora.zip` and `Realia.zip`). Without it, the images already in the package's `images/` folder are kept.
+- the MARBLE image set's `marble-image-metadata/IMAGES.XML`, to find each image's MARBLE image id;
+- with `--images <folder>`, the handbooks' images (the `Fauna`, `Flora` and `Realia` folders UBS publishes as `Fauna.zip`, `Flora.zip` and `Realia.zip`). These scaled copies are for development only. Without it, the images already in the package's `images/` folder are kept.
 
-Like the other packages, it is written to a folder of its own, `packages/MARBLE-<lang>-encyclopedia/`, with its `images/` folder, a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md` and `SOURCE.md`. The Library installs it into `assets/encyclopedia-package/` (`npm run install-encyclopedia-package -- <folder>`).
+Like the other packages, it is written to a folder of its own, `packages/MARBLE-<lang>-encyclopedia/`, with a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md`, `SOURCE.md` and the development `images/` folder. Only the `.xz` copy, its `.sha256` and the notices are published, to paranext/dependencies (`encyclopedia-package/`); core's `npm install` downloads them into `assets/encyclopedia-package/` (`lib/download-db.ts`). `npm run install-encyclopedia-package -- <folder>` installs a local build there instead, with its `images/` folder.
 
-**Licence.** The handbooks' text is © United Bible Societies, 2025, licensed under CC BY-SA 4.0 (Fauna adapted from Edward R. Hope, _All Creatures Great and Small_, © 2005 UBS; Flora from Robert Koops, _Each According to its Kind_, © 2012 UBS; Realia from Ray Pritz, _The Works of Their Hands_, © 2009 UBS). The images are those UBS publishes with the handbooks. Each carries its own copyright line (UBS, Wikimedia Commons contributors, Pixabay and others), which the package keeps and the Library shows under the image. The package is published to paranext/dependencies (`encyclopedia-package/`) like the Dictionary package and travels with its licence files.
+**Licence.** The handbooks' text is © United Bible Societies, 2025, licensed under CC BY-SA 4.0 (Fauna adapted from Edward R. Hope, _All Creatures Great and Small_, © 2005 UBS; Flora from Robert Koops, _Each According to its Kind_, © 2012 UBS; Realia from Ray Pritz, _The Works of Their Hands_, © 2009 UBS). The images are those UBS publishes with the handbooks. Each carries its own copyright line (UBS, Wikimedia Commons contributors, Pixabay and others), which the package keeps and the Library shows under the image or its placeholder. The package travels with its licence files.
 
 ### Tables
 
@@ -237,7 +240,7 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 | `articles`       | Handbook article                                 | `handbook`, `article_key`, `parent_key`, `seq`, `depth`, `title`, `thumbnail_image_id`                                                                                                                                                         |
 | `sections`       | section of an article                            | `handbook`, `article_key`, `seq`, `kind`, `heading`, `subheading`, `paragraphs` (JSON array)                                                                                                                                                   |
 | `section_lemmas` | Hebrew, Aramaic or Greek word a section is about | `handbook`, `article_key`, `section_seq`, `seq`, `language`, `lemma`, `transliteration`, `references` (JSON array of MARBLE word ids)                                                                                                          |
-| `images`         | image                                            | `image_id`, `file`, `width`, `height`, `collection`, `copyright`, `caption`, `description`                                                                                                                                                     |
+| `images`         | image                                            | `image_id`, `file`, `width`, `height`, `collection`, `copyright`, `caption`, `description`, `marble_image_id`                                                                                                                                  |
 | `word_articles`  | link from a Source text word to an article       | `marble_word_id`, `book_num`, `chapter`, `verse`, `handbook`, `article_key`, `source` (`handbook`, `index` or `both`)                                                                                                                          |
 | `entry_articles` | link from a dictionary entry to an article       | `lexicon` (`SDBH`/`SDBG`), `entry_id`, `handbook`, `article_key`, `word_count`                                                                                                                                                                 |
 
@@ -270,6 +273,7 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 - `image_id` is the handbooks' own id (`WEB-0006_addax`, `fauna-table1_en`); an image shown in two articles has one row.
 - `file` is its name in the package's `images/` folder, scaled so that its longer side is at most 1,200 pixels and saved as WebP (quality 82, and 90 for PNG sources, which are drawings and tables); a 320-pixel copy with the same name is in `images/thumbnails/`. `file` is NULL when the image was not found; the Library then leaves it out. `width` and `height` are the scaled size.
 - `collection`, `copyright`, `caption` and `description` are the handbook's. `copyright` is empty for UBS's own images.
+- `marble_image_id` is the image's `Id` in the MARBLE image set, by which the Library will fetch the picture: the same id, or the same id once spaces are left aside (`UBS-0018_gate_locked_ bar_en`), or else the only image with the same number and language ending (IMAGES.XML spells `OAI-0074_watchtower_in_vineyeard`). NULL when the image set has none, which the build report lists.
 
 **`word_articles`**
 
@@ -291,8 +295,9 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 ### Open questions
 
 - The Chinese files number a few articles differently from the English ones (Fauna has 119 articles in Chinese and 114 in English); a Chinese package is built only once the Library picks packages by interface language.
-- Four English image files named in Realia were not found in the published image folders (`WEB-0969_harness_bridle_en`, `WEB-0380_slings_en`, `WEB-0934_sheaf`, `WEB-0406_threshold_en`), and one is truncated (`WEB-0817_snake.jpg`); they are left out.
+- Four English image files named in Realia are missing from UBS's handbook image folders (`WEB-0969_harness_bridle_en`, `WEB-0380_slings_en`, `WEB-0934_sheaf`, `WEB-0406_threshold_en`), and one is truncated there (`WEB-0817_snake.jpg`), so a development build has no copy of them. All five are in the MARBLE image set, which will supply them.
+- How the Library reaches the MARBLE image set (the Paratext 9 media server is under consideration).
 
 ### Size
 
-`MARBLE-en` (built 2026-12-19): 762 articles (Fauna 114, Flora 141, Realia 507), 2,427 sections, 2,205 lemmas, 741 images; 26,447 word links (10,552 in both sources, 9,785 only in the handbooks, 6,110 only in the index) and 2,054 entry links. The database is **6.4 MB, 1.2 MB as `.xz`**; the images take 124 MB (115 MB scaled, 9 MB thumbnails).
+`MARBLE-en` (built 2026-12-20): 762 articles (Fauna 114, Flora 141, Realia 507), 2,427 sections, 2,205 lemmas, 749 images, all with a MARBLE image id; 26,447 word links (10,544 in both sources, 9,793 only in the handbooks, 6,110 only in the index) and 2,054 entry links. The database is **6.4 MB, 1.2 MB as `.xz`**. The development `images/` folder takes 125 MB.

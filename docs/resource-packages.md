@@ -2,7 +2,7 @@
 
 SLT and the Library display **Resource packages**. These are read-only SQLite databases built by the **Alignment tool** (`C:\GitHub\alignment`, private repo `rdeblois1960/alignment`) and opened through Paratext 10's database service (`papi.database`, read-only for extension assets). See [ADR 0001](adr/0001-display-prebuilt-resource-packages.md) for why.
 
-There are five kinds: **Source text packages**, **Alignment packages**, **Dictionary packages** and **Encyclopedia packages**, which are specified below, and packages for the other **Background resources** (images, maps, textual notes and the like), which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
+There are six kinds: **Source text packages**, **Alignment packages**, **Dictionary packages**, **Encyclopedia packages** and the **Image set package**, which are specified below, and packages for the other **Background resources** (videos, textual notes and the like), which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
 
 Both Source text and Alignment packages are built by `clause-view/export_packages.py` in the Alignment tool:
 
@@ -217,7 +217,7 @@ The Alignment tool's `clause-view/export_dictionary.py [<lang>]` builds it from 
 
 One file per interface language, for example `MARBLE-en.encyclopedia.sqlite`. It holds the three UBS **Handbooks** that the Library's **Encyclopedia** tab shows: Fauna (_Animals in the Bible_), Flora (_Plants and Trees in the Bible_) and Realia (_Human-made Things in the Bible_), each a tree of **Handbook articles**, together with the Source text words each article is linked to and the images the articles show.
 
-**The pictures are not in the package.** The Handbooks' images belong to the MARBLE image set (`marble-image-metadata/IMAGES.XML`), which the Library's Images and Maps tabs will also show, so they are delivered once, with that set, and not again with each package that shows them. The package names each image by its **MARBLE image id** and keeps its caption and copyright line. Until the Library reaches the image set, it shows each image as a placeholder with its caption and copyright line; a development build can carry scaled copies in an `images/` folder beside the database, which the Library then shows (user decision, 2026-12-20).
+**The pictures are not in the package.** The Handbooks' images belong to the MARBLE image set (`marble-image-metadata/IMAGES.XML`), which the Library's Images and Maps tabs also show, so they are delivered once, in the Image set package (below), and not again with each package that shows them (user decision, 2026-12-20). The package names each image by its **MARBLE image id** and keeps its caption and copyright line; the Library takes the picture from the Image set package, and shows a placeholder with the caption and copyright line when that package is not installed or lacks the image (user decision, 2026-12-21).
 
 The exporter reads:
 
@@ -225,9 +225,9 @@ The exporter reads:
 - the `ThematicLinks` of the full MARBLE index (`marble-indexes/Full/MARBLELinks-<book>.XML`), the links the Alignment tool's viewer lists;
 - the English Dictionary package (`packages/MARBLE-en/MARBLE-en.dictionary.sqlite`), for the dictionary entry of each linked word;
 - the MARBLE image set's `marble-image-metadata/IMAGES.XML`, to find each image's MARBLE image id;
-- with `--images <folder>`, the handbooks' images (the `Fauna`, `Flora` and `Realia` folders UBS publishes as `Fauna.zip`, `Flora.zip` and `Realia.zip`). These scaled copies are for development only. Without it, the images already in the package's `images/` folder are kept.
+- the Image set package (`marble-image-metadata/packages/MARBLE-images/MARBLE.images.sqlite`), for each image's file name and size in that package.
 
-Like the other packages, it is written to a folder of its own, `packages/MARBLE-<lang>-encyclopedia/`, with a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md`, `SOURCE.md` and the development `images/` folder. Only the `.xz` copy, its `.sha256` and the notices are published, to paranext/dependencies (`encyclopedia-package/`); core's `npm install` downloads them into `assets/encyclopedia-package/` (`lib/download-db.ts`). `npm run install-encyclopedia-package -- <folder>` installs a local build there instead, with its `images/` folder.
+Like the other packages, it is written to a folder of its own, `packages/MARBLE-<lang>-encyclopedia/`, with a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md` and `SOURCE.md`. Only the `.xz` copy, its `.sha256` and the notices are published, to paranext/dependencies (`encyclopedia-package/`); core's `npm install` downloads them into `assets/encyclopedia-package/` (`lib/download-db.ts`). `npm run install-encyclopedia-package -- <folder>` installs a local build there instead.
 
 **Licence.** The handbooks' text is © United Bible Societies, 2025, licensed under CC BY-SA 4.0 (Fauna adapted from Edward R. Hope, _All Creatures Great and Small_, © 2005 UBS; Flora from Robert Koops, _Each According to its Kind_, © 2012 UBS; Realia from Ray Pritz, _The Works of Their Hands_, © 2009 UBS). The images are those UBS publishes with the handbooks. Each carries its own copyright line (UBS, Wikimedia Commons contributors, Pixabay and others), which the package keeps and the Library shows under the image or its placeholder. The package travels with its licence files.
 
@@ -271,7 +271,7 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 **`images`**
 
 - `image_id` is the handbooks' own id (`WEB-0006_addax`, `fauna-table1_en`); an image shown in two articles has one row.
-- `file` is its name in the package's `images/` folder, scaled so that its longer side is at most 1,200 pixels and saved as WebP (quality 82, and 90 for PNG sources, which are drawings and tables); a 320-pixel copy with the same name is in `images/thumbnails/`. `file` is NULL when the image was not found; the Library then leaves it out. `width` and `height` are the scaled size.
+- `file` is the image's file name in the Image set package's `images/` folder (with a thumbnail of the same name in `images/thumbnails/`), and `width` and `height` its size there, which the Library uses for the placeholder's proportions. `file` is NULL when the image is not in the Image set package (no MARBLE image id, or no file in the image set); the Library then leaves it out.
 - `collection`, `copyright`, `caption` and `description` are the handbook's. `copyright` is empty for UBS's own images.
 - `marble_image_id` is the image's `Id` in the MARBLE image set, by which the Library will fetch the picture: the same id, or the same id once spaces are left aside (`UBS-0018_gate_locked_ bar_en`), or else the only image with the same number and language ending (IMAGES.XML spells `OAI-0074_watchtower_in_vineyeard`). NULL when the image set has none, which the build report lists.
 
@@ -295,9 +295,81 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 ### Open questions
 
 - The Chinese files number a few articles differently from the English ones (Fauna has 119 articles in Chinese and 114 in English); a Chinese package is built only once the Library picks packages by interface language.
-- Four English image files named in Realia are missing from UBS's handbook image folders (`WEB-0969_harness_bridle_en`, `WEB-0380_slings_en`, `WEB-0934_sheaf`, `WEB-0406_threshold_en`), and one is truncated there (`WEB-0817_snake.jpg`), so a development build has no copy of them. All five are in the MARBLE image set, which will supply them.
-- How the Library reaches the MARBLE image set (the Paratext 9 media server is under consideration).
+- How the Image set package reaches users' machines; see its open questions.
 
 ### Size
 
-`MARBLE-en` (built 2026-12-20): 762 articles (Fauna 114, Flora 141, Realia 507), 2,427 sections, 2,205 lemmas, 749 images, all with a MARBLE image id; 26,447 word links (10,544 in both sources, 9,793 only in the handbooks, 6,110 only in the index) and 2,054 entry links. The database is **6.4 MB, 1.2 MB as `.xz`**. The development `images/` folder takes 125 MB.
+`MARBLE-en` (built 2026-12-20): 762 articles (Fauna 114, Flora 141, Realia 507), 2,427 sections, 2,205 lemmas, 749 images, all with a MARBLE image id; 26,447 word links (10,544 in both sources, 9,793 only in the handbooks, 6,110 only in the index) and 2,054 entry links. The database is **6.4 MB, 1.2 MB as `.xz`**. Its pictures come from the Image set package.
+
+## Image set package (`MARBLE.images.sqlite`, format version 1, draft)
+
+> **Draft for review** (2026-12-21). Written by `scripts/export_package.py` in marble-image-metadata (github.com/ubsicap/marble-image-metadata); read by the Library (`platform-lexical-tools/src/library/library-image-set.model.ts` in paranext-core).
+
+One SQLite file with an `images/` folder beside it. It holds the **open** images and maps of the MARBLE image set: their descriptions in every language the set has, the Bible words each is linked to, their thematic links, and the dictionary entries of the linked words. The Library's **Images** and **Maps** tabs show them, and its **Encyclopedia** tab takes the Handbooks' pictures from it by MARBLE image id, so each picture is delivered once (user decisions, 2026-12-20 and 2026-12-21).
+
+**Only open collections are in the package.** IMAGES.XML describes 5,702 images, most of them copyrighted (Ritmeyer, BiblePlaces, the British and Foreign Bible Society's Knowles drawings, the Netherlands Bible Society, the Satellite Bible Atlas and others). The package holds only the collections `UBS`, `WEB`, `OPEN-AI`, `PRITZ`, `BOOT` (the Alignment tool's open collections, uploaded as open access), `BIBLICA` and `BIL` (CC BY-SA 4.0) and `FAUNA` (the Handbooks' figures, CC BY-SA 4.0). The exporter still scales the restricted collections, into a local folder that is never published, so that its report gives the size of the whole set. Restricted images will reach entitled users by another route, not yet designed.
+
+The exporter reads:
+
+- `IMAGES.XML` in marble-image-metadata;
+- the image files from the MARBLE Dropbox folder, `MARBLE/IMAGES/<Path>/<FileName>`;
+- the English Dictionary package (`alignment/packages/MARBLE-en/MARBLE-en.dictionary.sqlite`), for the dictionary entry of each linked word.
+
+It writes `packages/MARBLE-images/` (git-ignored) with the database, its `.xz` copy, `.sha256` files, `images/`, `build-info.json`, `LICENSE.md` and `SOURCE.md`, and `packages/restricted-images/` with the scaled restricted images. Core's `npm run install-image-set -- <folder>` copies a build into `assets/image-set/` (git-ignored). Nothing is published to paranext/dependencies yet: at this size the package must not come with every `npm install` or installer, and how users choose to download it is still to be decided (see open questions).
+
+**Licence.** Each image keeps its own copyright, which the package records and the Library shows with the image. The descriptions and Bible references are © United Bible Societies. `LICENSE.md` lists the copyright lines with the number of images each covers.
+
+### Tables
+
+| Table              | One row per                               | Main columns                                                                                                                                                                                                                            |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package_info`     | setting (key/value)                       | `format` = `slt-image-set`, `format_version`, `collections`, `licence`, `image_max_size`, `map_max_size`, `thumbnail_max_size`, `dictionary_package_built_at`, `image_metadata_commit`, `image_metadata_working_tree_dirty`, `built_at` |
+| `images`           | image or map                              | `marble_image_id`, `type` (`IMG`, `ILL`, `MAP` or empty), `collection`, `file`, `width`, `height`, `copyright`                                                                                                                          |
+| `image_texts`      | image and language                        | `marble_image_id`, `language` (`en`, `es`, `pt`, `ru`, `zh-Hans`, `zh-Hant`), `title`, `description`, `subject`, `tags`                                                                                                                 |
+| `image_references` | Bible word or range an image is linked to | `marble_image_id`, `first_word_id`, `last_word_id`, `book_num`, `first_chapter`, `first_verse`, `last_chapter`, `last_verse`                                                                                                            |
+| `image_themes`     | thematic link                             | `marble_image_id`, `theme` (`Realia:1.5.3.7`, `Fauna:2.2`, or a code without prefix as IMAGES.XML gives it)                                                                                                                             |
+| `entry_images`     | link from a dictionary entry to an image  | `lexicon` (`SDBH`/`SDBG`), `entry_id`, `marble_image_id`, `word_count`                                                                                                                                                                  |
+
+### Meaning of the columns
+
+**`images`**
+
+- `marble_image_id` is the image's `Id` in IMAGES.XML (`WEB-0006_addax`, `BIBLICA-0001_…`).
+- `type` is IMAGES.XML's: `IMG` (photograph), `ILL` (illustration), `MAP`; empty for the 75 images IMAGES.XML gives no type, which the Library shows as images.
+- `file` is the image's name in `images/`: its id with any character other than letters, digits, `_`, `.` and `-` replaced by `_`, then `.webp`, so a reader can also compute it from the id. The image is scaled so that its longer side is at most 1,200 pixels (2,000 for maps, whose place names must stay readable) and saved as WebP (quality 82, and 90 for PNG sources, which are drawings, maps and tables); a 320-pixel copy with the same name is in `images/thumbnails/`. `file` is NULL when the file is missing from the image set or could not be read; the Library then leaves the image out. `width` and `height` are the scaled size.
+- `copyright` is IMAGES.XML's line, shown with the image.
+
+**`image_texts`**
+
+- One row per language that gives the image a title, description, subject or tags. The Library shows the interface language's, else English, else any. `subject` is IMAGES.XML's subject list (`OBJECTS, TOOLS & TRADES; PEOPLE`); `tags` its keywords, which include Hebrew and Greek lemmas.
+
+**`image_references`**
+
+- One row per reference in IMAGES.XML: a 14-digit MARBLE word id, or a range of two. `first_word_id` and `last_word_id` are equal for a single word. A final `00000`/`01000` means the whole verse. `book_num`, the chapters and the verses are read from the word ids, in the Source text's versification (`Original`). A range that crosses into another book keeps its first book only.
+
+**`entry_images`**
+
+- The dictionary entry of each single word (not a verse or a range) an image is linked to, through the English Dictionary package's `word_meanings`, and how many of the entry's words link to the image. The Library's **This word** group reads it.
+
+### Typical queries
+
+- **This word:** `entry_images` by (`lexicon`, `entry_id`), ordered by `word_count` descending.
+- **This verse:** `image_references` by `book_num`, where the verse lies between (`first_chapter`, `first_verse`) and (`last_chapter`, `last_verse`); **this chapter** where the chapter lies between `first_chapter` and `last_chapter`; **this book** by `book_num` (index `image_references_ref`). Each counted per image and ordered by that count; an image already listed in a narrower group is left out of a wider one. The Images tab leaves out maps and the Maps tab keeps only them.
+- **Details:** `images`, its `image_texts`, `image_references` and `image_themes` by `marble_image_id`.
+
+### Open questions
+
+- How users choose to download the package, and where it is published: it is too large for every installer, and the paranext/dependencies repository is metered.
+- How entitled users receive the restricted collections.
+- The 29 WEB images whose copyright line is "Source unknown" are in the package; their status should be checked.
+- Chinese, Spanish, Portuguese and Russian descriptions are in the package; whether their translations are cleared on the same terms as the English ones.
+
+### Size
+
+Built 2026-12-21 from IMAGES.XML's 5,702 images (2,227 open, 3,475 restricted):
+
+- **The package:** 2,106 open images with a file (1,231 photographs, 258 illustrations, 543 maps, 74 without a type), 4,617 entry links. The database is **10.3 MB, 1.1 MB as `.xz`**; `images/` takes **351 MB** (images and thumbnails).
+- **Not in the package:** 121 open images have no usable file in Dropbox: the whole BIL collection (117 images; Dropbox has no `IMAGES/BIL` folder), three OPEN-AI drawings, and `WEB-0817_snake`, whose file is truncated.
+- **The restricted collections**, scaled the same way for the size report only: 3,392 images, **615 MB** (83 more have no file in Dropbox: 78 BiblePlaces, 5 Atlas).
+
+The whole image set, scaled, therefore takes about **970 MB**.

@@ -40,6 +40,10 @@ _Avoid_: thematic lexicon (the source files' own name), FFR
 One numbered topic of a **Handbook**, with its Hebrew or Greek words and their verses, and sections such as Discussion, Description and Translation. It is linked to the Source text words it is about, and opens in a floating window.
 _Avoid_: article (alone: the Articles tab is a different resource), entry (a dictionary's)
 
+**Textual note**:
+One entry of the UBS Hebrew Old Testament Text Project's report (HOTTP), the textual commentary the **Library**'s Textual notes tab shows. It discusses one place in the Old Testament text: the readings, the committee's rating (A to D) of the one it prefers, the factors behind the decision, a remark and a suggestion to translators.
+_Avoid_: textual commentary (for one note), HOTTP entry, critical note
+
 **Alignment tool**:
 The standalone application in which **Alignments** are built and corrected and from which every **Resource package** is made. **SLT** and the **Library** follow its design.
 _Avoid_: prototype, original tool, clause view

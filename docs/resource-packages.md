@@ -2,7 +2,7 @@
 
 SLT and the Library display **Resource packages**. These are read-only SQLite databases built by the **Alignment tool** (`C:\GitHub\alignment`, private repo `rdeblois1960/alignment`) and opened through Paratext 10's database service (`papi.database`, read-only for extension assets). See [ADR 0001](adr/0001-display-prebuilt-resource-packages.md) for why.
 
-There are six kinds: **Source text packages**, **Alignment packages**, **Dictionary packages**, **Encyclopedia packages** and the **Image set package**, which are specified below, and packages for the other **Background resources** (videos, textual notes and the like), which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
+There are seven kinds: **Source text packages**, **Alignment packages**, **Dictionary packages**, **Encyclopedia packages**, the **Image set package** and the **Textual notes package**, which are specified below, and packages for the other **Background resources** (videos, articles and the like), which are not designed yet. A Source text is delivered once and shared by all the Alignment packages aligned to it; [ADR 0004](adr/0004-source-text-and-alignment-in-separate-packages.md) explains why.
 
 Both Source text and Alignment packages are built by `clause-view/export_packages.py` in the Alignment tool:
 
@@ -373,3 +373,78 @@ Built 2026-12-21 from IMAGES.XML's 5,702 images (2,110 open, 3,475 restricted, a
 - **The restricted collections**, scaled the same way for the size report only: 3,392 images, **615 MB** (83 more have no file in Dropbox: 78 BiblePlaces, 5 Atlas).
 
 The whole image set, scaled, therefore takes about **970 MB**.
+
+## Textual notes package (`MARBLE.hottp.sqlite`, format version 1, draft)
+
+> **Draft for review** (2026-12-21). Written by the Alignment tool's `clause-view/export_textual_notes.py`; read by the Library (`platform-lexical-tools/src/library/library-textual-notes.model.ts` in paranext-core).
+
+One SQLite file, in English and French. It holds the **Textual notes** of the Hebrew Old Testament Text Project (HOTTP): the _Preliminary and Interim Report_ of the UBS Hebrew Old Testament Text Committee, which formed the basis of Barthélemy's _Critique textuelle de l'Ancien Testament_. The Library's **Textual notes** tab shows them; they cover the Old Testament only (user decision, 2026-12-21). Each note discusses one place in the text: its readings (the Masoretic text first), the committee's rating of the reading it prefers, the factors behind the decision, a literal translation, the renderings of five modern versions (RSV, NEB, BJ, LUT, TOB), a remark and a suggestion to translators. The package also holds the report's own explanation of the ratings (A to D) and the factors (1 to 15), which the Library shows when a reader points at one.
+
+The exporter reads:
+
+- the notes from marble-textual-commentary's `HOTTP.XML` (github.com/ubsicap/marble-textual-commentary), the master copy (user decision, 2026-12-21);
+- the explanation of the ratings and the factors from UBS's open-licence release (`ubs-open-license/HOTTP/HOTTP-RATINGS-<EN|FR>.HTML` and `HOTTP-FACTORS-<EN|FR>.HTML`), the only place they are published. The release's own `HOTTP.XML` is compared with the master copy, and the build report says whether they differ (they are identical as of 2026-12-21);
+- the WLC Source text package, only to count the note words that the Source text lacks.
+
+It writes `packages/MARBLE-hottp/` with the database, a `.xz` copy, `.sha256` files, `build-info.json`, `LICENSE.md` and `SOURCE.md`. Only the `.xz` copy, its `.sha256` and the notices are published, to paranext/dependencies (`textual-notes-package/`); core's `npm install` downloads them into `assets/textual-notes-package/` (`lib/download-db.ts`). `npm run install-textual-notes-package -- <folder>` installs a local build there instead.
+
+**Licence.** HOTTP is © United Bible Societies 1973-1980, 2003-2023, licensed under CC BY-SA 4.0 in UBS's open-licence release (`ubs-open-license/HOTTP/`). The package travels with its licence files.
+
+### Tables
+
+| Table              | One row per                                    | Main columns                                                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package_info`     | setting (key/value)                            | `format` = `slt-textual-notes`, `format_version`, `languages` (`en,fr`), `source` (`HOTTP`), `licence`, `hottp_commit`, `hottp_working_tree_dirty`, `open_licence_commit`, `alignment_commit`, `alignment_working_tree_dirty`, `built_at` |
+| `notes`            | Textual note                                   | `note_id`, `seq`, `book_num`, `chapter`, `verse`, `last_chapter`, `last_verse`, `rating`, `preferred_source`                                                                                                                              |
+| `note_texts`       | note and language                              | `note_id`, `language` (`en`, `fr`), `remark`, `suggestion`                                                                                                                                                                                |
+| `readings`         | reading a note discusses                       | `note_id`, `seq`, `source`, `rating`, `factors` (JSON array)                                                                                                                                                                              |
+| `reading_texts`    | reading and language                           | `note_id`, `reading_seq`, `language`, `literal`                                                                                                                                                                                           |
+| `reading_versions` | modern version's rendering of a reading        | `note_id`, `reading_seq`, `seq`, `version`, `rendering`                                                                                                                                                                                   |
+| `note_words`       | Source text word a note is about               | `marble_word_id`, `note_id`, `book_num`, `chapter`, `verse`                                                                                                                                                                               |
+| `guide`            | block of the explanation of ratings or factors | `language`, `document` (`ratings`, `factors`), `seq`, `kind`, `key`, `text`                                                                                                                                                               |
+
+### Meaning of the columns
+
+**Markup.** `remark`, `suggestion`, `literal`, `rendering`, `source`, each item of `factors`, and `guide.text` are well-formed XML content, with `&amp;`, `&lt;` and `&gt;` escaped, and these elements only: `<heb>` and `<grk>` for a run of Hebrew or Greek (the source marks them with `<span class="hebrew">` in the English remarks and with `\heb …\heb*` and `\grk …\grk*` elsewhere), and, in `guide.text` only, `<b>` and `<i>`. The exporter stops on any other markup. A stray backslash in the source (a typing slip, as in `venant\du ciel`) becomes a space; the build report counts them.
+
+**`notes`**
+
+- `note_id` is the entry's `Id` in `HOTTP.XML` (`00001` to `04515`); `seq` is its position there, which is the order of the text.
+- `book_num`, `chapter` and `verse` are the first verse the note's words are in, and `last_chapter` and `last_verse` the last (51 notes span two verses, five span three or four). They are read from the word ids, in the Source text's versification (`Original`). A note never spans two books.
+- `rating` and `preferred_source` are those of the note's first rated reading, for the summary. 57 notes rate no reading ("See Remark"), and 57 rate two; seven ratings are not a plain letter (`B (Qere)`, `B (1°)`, `?`, and `a` or `c` in lower case) and are kept as given.
+
+**`note_texts`**
+
+- The remark and the suggestion, for each language that has either. French is missing for 23 notes; the Library then shows the English. Many suggestions only point to the remark ("See Remark", "See Remark 2").
+
+**`readings`, `reading_texts`, `reading_versions`**
+
+- One row per reading, in the note's order; the Masoretic text comes first. `source` is the reading in Hebrew; square brackets mean that it is reconstructed, with no direct Hebrew witness. It may also name a witness or the Ketiv and Qere (`ועמדו = Ketiv ועמדיו = Qere`, `[…] = LXX`).
+- `rating` is A, B, C or D on the reading the committee prefers, and NULL on the others. `factors` lists the factors behind the decision as given, usually a number (`"14"`), sometimes with a comment (`"7(?)"`, `"4 (for/pour <heb>עם־שניהם</heb>)"`); the Library explains the number it begins with.
+- `literal` is the reading's literal translation in English or French.
+- `reading_versions` gives each version's rendering of the reading, in its own language: `RSV`, `NEB` (English), `BJ`, `TOB` (French), `LUT` (German).
+
+**`note_words`**
+
+- One row per (word, note) pair: the note's references, as 14-digit MARBLE word ids. 14 references are whole verses (a final `00000` or `01000`). The index's `TextualLinks` are not read: all of them are among the notes' own references. 172 word ids are not in the WLC Source text package; the Library still lists their notes under the verse.
+
+**`guide`**
+
+- The report's introduction, block by block: `kind` is `heading1`, `heading2`, `heading3`, `paragraph` or `item` (a list item). `document` `ratings` is the committee's basic principles, which define the ratings; `factors` lists the factors in their three groups (evaluation, modification, conjecture).
+- `key` names the block that defines a rating (`A` to `D`, on its list item) or a factor (`1` to `15`, on its heading), and is NULL elsewhere. The Library shows that block when a reader points at a rating or a factor, and the whole document on request. In UBS's French file the heading of factor 1 is in English.
+
+### Typical queries
+
+- **This word:** `note_words` by `marble_word_id`, the occurrence the reader clicked; a textual note is about one place in the text, not about a lemma (user decision, 2026-12-21).
+- **This verse / chapter / book:** `note_words` by (`book_num`, `chapter`, `verse`), (`book_num`, `chapter`) or `book_num` (index `note_words_ref`), one row per note, in `seq` order; a note already listed in a narrower group is left out of a wider one.
+- **Summary:** `notes` (reference, `rating`, `preferred_source`) with the `suggestion` of the interface language, else English.
+- **Note:** `notes`, `note_texts`, `readings`, `reading_texts` and `reading_versions` by `note_id`, and `note_words` for the words the Library outlines in SLT.
+- **Explanation:** `guide` by (`language`, `document`, `key`), or the whole `document` ordered by `seq`.
+
+### Open questions
+
+- 172 note words have no counterpart in the WLC Source text package; whether marble-textual-commentary's Ketiv/Qere word numbers should follow WLC's.
+
+### Size
+
+Built 2026-12-21: 4,515 notes on all 39 books, 10,310 readings, 20,912 version renderings, 12,862 note words; 4,509 notes have English text and 4,492 French. The database is **6.2 MB, 1.5 MB as `.xz`**.

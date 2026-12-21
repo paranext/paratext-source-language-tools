@@ -307,7 +307,7 @@ Like the other packages, it is written to a folder of its own, `packages/MARBLE-
 
 One SQLite file with an `images/` folder beside it. It holds the **open** images and maps of the MARBLE image set: their descriptions in every language the set has, the Bible words each is linked to, their thematic links, and the dictionary entries of the linked words. The Library's **Images** and **Maps** tabs show them, and its **Encyclopedia** tab takes the Handbooks' pictures from it by MARBLE image id, so each picture is delivered once (user decisions, 2026-12-20 and 2026-12-21).
 
-**Only open collections are in the package.** IMAGES.XML describes 5,702 images, most of them copyrighted (Ritmeyer, BiblePlaces, the British and Foreign Bible Society's Knowles drawings, the Netherlands Bible Society, the Satellite Bible Atlas and others). The package holds only the collections `UBS`, `WEB`, `OPEN-AI`, `PRITZ`, `BOOT` (the Alignment tool's open collections, uploaded as open access), `BIBLICA` and `BIL` (CC BY-SA 4.0) and `FAUNA` (the Handbooks' figures, CC BY-SA 4.0). The exporter still scales the restricted collections, into a local folder that is never published, so that its report gives the size of the whole set. Restricted images will reach entitled users by another route, not yet designed.
+**Only open collections are in the package.** IMAGES.XML describes 5,702 images, most of them copyrighted (Ritmeyer, BiblePlaces, the British and Foreign Bible Society's Knowles drawings, the Netherlands Bible Society, the Satellite Bible Atlas and others). The package holds only the collections `UBS`, `WEB`, `OPEN-AI`, `PRITZ`, `BOOT` (the Alignment tool's open collections, uploaded as open access), `BIBLICA` (CC BY-SA 4.0) and `FAUNA` (the Handbooks' figures, CC BY-SA 4.0). The `BIL` collection (117 images) is left out altogether (user decision, 2026-12-21). The exporter still scales the restricted collections, into a local folder that is never published, so that its report gives the size of the whole set. Restricted images will reach entitled users by another route, not yet designed.
 
 The exporter reads:
 
@@ -366,10 +366,10 @@ It writes `packages/MARBLE-images/` (git-ignored) with the database, its `.xz` c
 
 ### Size
 
-Built 2026-12-21 from IMAGES.XML's 5,702 images (2,227 open, 3,475 restricted):
+Built 2026-12-21 from IMAGES.XML's 5,702 images (2,110 open, 3,475 restricted, and the 117 BIL images left out):
 
 - **The package:** 2,106 open images with a file (1,231 photographs, 258 illustrations, 543 maps, 74 without a type), 4,617 entry links. The database is **10.3 MB, 1.1 MB as `.xz`**; `images/` takes **351 MB** (images and thumbnails).
-- **Not in the package:** 121 open images have no usable file in Dropbox: the whole BIL collection (117 images; Dropbox has no `IMAGES/BIL` folder), three OPEN-AI drawings, and `WEB-0817_snake`, whose file is truncated.
+- **Not in the package:** four open images have no usable file in Dropbox: three OPEN-AI drawings, and `WEB-0817_snake`, whose file is truncated.
 - **The restricted collections**, scaled the same way for the size report only: 3,392 images, **615 MB** (83 more have no file in Dropbox: 78 BiblePlaces, 5 Atlas).
 
 The whole image set, scaled, therefore takes about **970 MB**.

@@ -56,6 +56,20 @@ function gapHighlightClass(
   return isLit(before) && isLit(after) ? ' slt-hl2' : '';
 }
 
+/**
+ * The line under the space (and any punctuation) between two words of the occurrence picked in the
+ * Library: drawn only when both words are in it, so the line runs unbroken under the occurrence.
+ */
+function gapFocusClass(
+  before: number | undefined,
+  after: number | undefined,
+  focused: Set<number>,
+): string {
+  return before !== undefined && after !== undefined && focused.has(before) && focused.has(after)
+    ? ' slt-focus'
+    : '';
+}
+
 function roleClass(role: string | undefined): string {
   return isRole(role) ? ` slt-r-${role}` : '';
 }
@@ -125,7 +139,7 @@ function Line({
                     line.source[index + 1]?.id,
                     highlight.strongSource,
                     highlight.lightSource,
-                  )}`}
+                  )}${gapFocusClass(word.id, line.source[index + 1]?.id, focus.source)}`}
                 >
                   {word.after}
                 </span>
@@ -141,19 +155,20 @@ function Line({
           {line.translation.map((word, index) => {
             // A gap (…) marks words left out between these two, so it breaks the band
             const before = word.gap ? undefined : line.translation[index - 1]?.id;
-            const gapBefore = gapHighlightClass(
+            const gapBefore = `${gapHighlightClass(
               before,
               word.id,
               highlight.strongTranslation,
               highlight.lightTranslation,
-            );
+            )}${gapFocusClass(before, word.id, focus.translation)}`;
             const next = line.translation[index + 1];
-            const gapAfter = gapHighlightClass(
+            const after = next && !next.gap ? next.id : undefined;
+            const gapAfter = `${gapHighlightClass(
               word.id,
-              next && !next.gap ? next.id : undefined,
+              after,
               highlight.strongTranslation,
               highlight.lightTranslation,
-            );
+            )}${gapFocusClass(word.id, after, focus.translation)}`;
             return (
               <Fragment key={word.id}>
                 {index > 0 && !word.glue && <span className={`slt-gap-text${gapBefore}`}> </span>}

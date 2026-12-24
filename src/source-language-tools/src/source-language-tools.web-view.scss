@@ -161,10 +161,13 @@
   background: color-mix(in srgb, var(--slt-hl-bg) 45%, transparent);
 }
 
-// The words of an occurrence picked in the Library: an outline, so it shows under role colours and
-// stays distinct from the hover highlight
-.slt-word.slt-focus {
-  outline: 2px solid var(--primary);
+// The occurrence picked in the Library: one straight line under its words and the spaces between
+// them, so it shows under role colours and stays distinct from the hover highlight. A shadow, not a
+// border, so the text does not move; square corners, so the line has no rounded ends or breaks
+.slt-word.slt-focus,
+.slt-gap-text.slt-focus {
+  border-radius: 0;
+  box-shadow: 0 2px 0 var(--primary);
 }
 
 // Role colouring: each syntactic role has its own colour, named in the legend

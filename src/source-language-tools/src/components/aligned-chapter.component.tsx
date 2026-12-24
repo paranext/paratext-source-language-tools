@@ -40,6 +40,22 @@ function highlightClass(isStrong: boolean, isLight: boolean): string {
   return '';
 }
 
+/**
+ * The highlight of the space (and any punctuation) between two words: it joins a run of highlighted
+ * words into one band, so it is highlighted only when both words are; the lighter of the two wins.
+ */
+function gapHighlightClass(
+  before: number | undefined,
+  after: number | undefined,
+  strong: Set<number>,
+  light: Set<number>,
+): string {
+  if (before === undefined || after === undefined) return '';
+  if (strong.has(before) && strong.has(after)) return ' slt-hl';
+  const isLit = (id: number) => strong.has(id) || light.has(id);
+  return isLit(before) && isLit(after) ? ' slt-hl2' : '';
+}
+
 function roleClass(role: string | undefined): string {
   return isRole(role) ? ` slt-r-${role}` : '';
 }
@@ -85,7 +101,7 @@ function Line({
           dir={isHebrew ? 'rtl' : 'ltr'}
           lang={isHebrew ? 'hbo' : 'grc'}
         >
-          {line.source.map((word) => (
+          {line.source.map((word, index) => (
             <Fragment key={word.id}>
               <span
                 role="button"
@@ -102,7 +118,18 @@ function Line({
               >
                 {word.text}
               </span>
-              {word.after}
+              {word.after && (
+                <span
+                  className={`slt-gap-text${gapHighlightClass(
+                    word.id,
+                    line.source[index + 1]?.id,
+                    highlight.strongSource,
+                    highlight.lightSource,
+                  )}`}
+                >
+                  {word.after}
+                </span>
+              )}
             </Fragment>
           ))}
         </div>
@@ -111,31 +138,48 @@ function Line({
       {view !== 'source' && (
         <div className="slt-translation">
           {line.title && <span className="slt-title">{line.title} </span>}
-          {line.translation.map((word, index) => (
-            <Fragment key={word.id}>
-              {index > 0 && !word.glue && ' '}
-              {word.gap && <span className="slt-gap">… </span>}
-              {word.pre}
-              <span
-                role="button"
-                tabIndex={0}
-                className={`slt-word${roleClass(word.role)}${highlightClass(
-                  highlight.strongTranslation.has(word.id),
-                  highlight.lightTranslation.has(word.id),
-                )}${focus.translation.has(word.id) ? ' slt-focus' : ''}`}
-                title={titleOfTranslationWord(word)}
-                onMouseEnter={() => onHoverWord({ kind: 'translation', id: word.id })}
-                onFocus={() => onHoverWord({ kind: 'translation', id: word.id })}
-                onClick={() => onClickTranslationWord(word, verse)}
-                onKeyDown={(event) =>
-                  onWordKeyDown(event, () => onClickTranslationWord(word, verse))
-                }
-              >
-                {word.text}
-              </span>
-              {word.post}
-            </Fragment>
-          ))}
+          {line.translation.map((word, index) => {
+            // A gap (…) marks words left out between these two, so it breaks the band
+            const before = word.gap ? undefined : line.translation[index - 1]?.id;
+            const gapBefore = gapHighlightClass(
+              before,
+              word.id,
+              highlight.strongTranslation,
+              highlight.lightTranslation,
+            );
+            const next = line.translation[index + 1];
+            const gapAfter = gapHighlightClass(
+              word.id,
+              next && !next.gap ? next.id : undefined,
+              highlight.strongTranslation,
+              highlight.lightTranslation,
+            );
+            return (
+              <Fragment key={word.id}>
+                {index > 0 && !word.glue && <span className={`slt-gap-text${gapBefore}`}> </span>}
+                {word.gap && <span className="slt-gap">… </span>}
+                {word.pre && <span className={`slt-gap-text${gapBefore}`}>{word.pre}</span>}
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className={`slt-word${roleClass(word.role)}${highlightClass(
+                    highlight.strongTranslation.has(word.id),
+                    highlight.lightTranslation.has(word.id),
+                  )}${focus.translation.has(word.id) ? ' slt-focus' : ''}`}
+                  title={titleOfTranslationWord(word)}
+                  onMouseEnter={() => onHoverWord({ kind: 'translation', id: word.id })}
+                  onFocus={() => onHoverWord({ kind: 'translation', id: word.id })}
+                  onClick={() => onClickTranslationWord(word, verse)}
+                  onKeyDown={(event) =>
+                    onWordKeyDown(event, () => onClickTranslationWord(word, verse))
+                  }
+                >
+                  {word.text}
+                </span>
+                {word.post && <span className={`slt-gap-text${gapAfter}`}>{word.post}</span>}
+              </Fragment>
+            );
+          })}
         </div>
       )}
     </div>

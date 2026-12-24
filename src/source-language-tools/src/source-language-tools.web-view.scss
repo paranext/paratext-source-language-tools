@@ -151,11 +151,13 @@
   outline-offset: 1px;
 }
 
-.slt-word.slt-hl {
+.slt-word.slt-hl,
+.slt-gap-text.slt-hl {
   background: var(--slt-hl-bg);
 }
 
-.slt-word.slt-hl2 {
+.slt-word.slt-hl2,
+.slt-gap-text.slt-hl2 {
   background: color-mix(in srgb, var(--slt-hl-bg) 45%, transparent);
 }
 

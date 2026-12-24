@@ -38,8 +38,10 @@
 
 // Each line: the Source text right-aligned to the middle, the verse number in a narrow middle
 // column, the translation left-aligned beside it. Logical properties keep this right for an
-// Aligned translation in a right-to-left language.
+// Aligned translation in a right-to-left language. The three share one baseline: the Hebrew is
+// larger than the translation, so aligned at the top the translation would sit higher.
 .slt-line {
+  align-items: baseline;
   column-gap: 0.25rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr);

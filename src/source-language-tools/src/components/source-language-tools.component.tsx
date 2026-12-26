@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   Button,
   ContentZoomRoot,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -37,6 +44,12 @@ import {
   NO_FOCUS,
   NO_HIGHLIGHT,
 } from '../utils/highlight.utils';
+import {
+  buildWordLocations,
+  CopyTexts,
+  getCopyTexts,
+  WordAtPointer,
+} from '../utils/copy-text.utils';
 import { getRoleNames, ROLES, roleKey, SltLocalizedStrings } from '../utils/strings.utils';
 import { sourceWordTitle, translationWordTitle } from '../utils/word-title.utils';
 
@@ -178,6 +191,38 @@ export function SourceLanguageTools({
 
   const onHoverWord = useCallback((word: HoveredWord | undefined) => setHovered(word), []);
 
+  // The word a right-click opened the menu on. A right-click anywhere else opens no menu.
+  const wordLocations = useMemo(() => chapter && buildWordLocations(chapter), [chapter]);
+  const [menuWord, setMenuWord] = useState<WordAtPointer | undefined>(undefined);
+  const onContextMenu = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const target = event.target instanceof Element ? event.target : undefined;
+      const element = target?.closest<HTMLElement>('[data-slt-word]');
+      const id = Number(element?.dataset.sltWordId);
+      const kind = element?.dataset.sltWord;
+      const source = kind === 'source' ? wordLocations?.source.get(id) : undefined;
+      const translation = kind === 'translation' ? wordLocations?.translation.get(id) : undefined;
+      if (source) setMenuWord({ kind: 'source', ...source });
+      else if (translation) setMenuWord({ kind: 'translation', ...translation });
+      else event.preventDefault();
+    },
+    [wordLocations],
+  );
+  const copyTexts: CopyTexts | undefined = useMemo(
+    () =>
+      menuWord && chapter && highlightIndex
+        ? getCopyTexts(menuWord, chapter, highlightIndex)
+        : undefined,
+    [menuWord, chapter, highlightIndex],
+  );
+  const lookUpMenuWord = () => {
+    if (menuWord?.kind === 'source') onClickSourceWord(menuWord.word, menuWord.verse);
+    else if (menuWord) onClickTranslationWord(menuWord.word, menuWord.verse);
+  };
+  const copy = (text: string | undefined) => {
+    if (text) navigator.clipboard.writeText(text).catch(() => {});
+  };
+
   let body: ReactNode;
   switch (state.kind) {
     case 'loading':
@@ -212,20 +257,54 @@ export function SourceLanguageTools({
     default:
       body = (
         <ContentZoomRoot>
-          <AlignedChapterView
-            chapter={state.chapter}
-            view={view}
-            isRoleColouring={isRoleColouring}
-            highlight={highlight}
-            focus={focus}
-            titleOfSourceWord={titleOfSourceWord}
-            titleOfTranslationWord={titleOfTranslationWord}
-            currentVerseId={currentVerseId}
-            onHoverWord={onHoverWord}
-            onClickSourceWord={onClickSourceWord}
-            onClickTranslationWord={onClickTranslationWord}
-            onClickVerse={onClickVerse}
-          />
+          <ContextMenu>
+            {/* Text stays selectable: the trigger would otherwise turn selection off */}
+            <ContextMenuTrigger asChild className="tw:select-text" onContextMenu={onContextMenu}>
+              <div>
+                <AlignedChapterView
+                  chapter={state.chapter}
+                  view={view}
+                  isRoleColouring={isRoleColouring}
+                  highlight={highlight}
+                  focus={focus}
+                  titleOfSourceWord={titleOfSourceWord}
+                  titleOfTranslationWord={titleOfTranslationWord}
+                  currentVerseId={currentVerseId}
+                  onHoverWord={onHoverWord}
+                  onClickSourceWord={onClickSourceWord}
+                  onClickTranslationWord={onClickTranslationWord}
+                  onClickVerse={onClickVerse}
+                />
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem onSelect={lookUpMenuWord}>
+                {localizedStrings['%sourceLanguageTools_wordMenu_lookUp%']}
+              </ContextMenuItem>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>
+                  {localizedStrings['%sourceLanguageTools_wordMenu_copy%']}
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  <ContextMenuItem onSelect={() => copy(copyTexts?.word)}>
+                    {localizedStrings['%sourceLanguageTools_wordMenu_copyWord%']}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={!copyTexts?.phrase}
+                    onSelect={() => copy(copyTexts?.phrase)}
+                  >
+                    {localizedStrings['%sourceLanguageTools_wordMenu_copyPhrase%']}
+                  </ContextMenuItem>
+                  <ContextMenuItem onSelect={() => copy(copyTexts?.clause)}>
+                    {localizedStrings['%sourceLanguageTools_wordMenu_copyClause%']}
+                  </ContextMenuItem>
+                  <ContextMenuItem onSelect={() => copy(copyTexts?.verse)}>
+                    {localizedStrings['%sourceLanguageTools_wordMenu_copyVerse%']}
+                  </ContextMenuItem>
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </ContextMenuContent>
+          </ContextMenu>
         </ContentZoomRoot>
       );
   }

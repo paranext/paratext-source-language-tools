@@ -43,6 +43,12 @@ export const SLT_STRING_KEYS = [
   '%sourceLanguageTools_role_adv%',
   '%sourceLanguageTools_role_aux%',
   '%sourceLanguageTools_roleLine%',
+  '%sourceLanguageTools_wordMenu_lookUp%',
+  '%sourceLanguageTools_wordMenu_copy%',
+  '%sourceLanguageTools_wordMenu_copyWord%',
+  '%sourceLanguageTools_wordMenu_copyPhrase%',
+  '%sourceLanguageTools_wordMenu_copyClause%',
+  '%sourceLanguageTools_wordMenu_copyVerse%',
   ...MORPHOLOGY_STRING_KEYS,
 ] satisfies LocalizeKey[];
 

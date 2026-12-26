@@ -125,6 +125,8 @@ function Line({
                   highlight.lightSource.has(word.id),
                 )}${focus.source.has(word.id) ? ' slt-focus' : ''}`}
                 title={titleOfSourceWord(word)}
+                data-slt-word="source"
+                data-slt-word-id={word.id}
                 onMouseEnter={() => onHoverWord({ kind: 'source', id: word.id })}
                 onFocus={() => onHoverWord({ kind: 'source', id: word.id })}
                 onClick={() => onClickSourceWord(word, verse)}
@@ -182,6 +184,8 @@ function Line({
                     highlight.lightTranslation.has(word.id),
                   )}${focus.translation.has(word.id) ? ' slt-focus' : ''}`}
                   title={titleOfTranslationWord(word)}
+                  data-slt-word="translation"
+                  data-slt-word-id={word.id}
                   onMouseEnter={() => onHoverWord({ kind: 'translation', id: word.id })}
                   onFocus={() => onHoverWord({ kind: 'translation', id: word.id })}
                   onClick={() => onClickTranslationWord(word, verse)}

@@ -39,6 +39,7 @@
       "%sourceLanguageTools_roleLine%": "Role: {role}",
       "%sourceLanguageTools_wordMenu_lookUp%": "Look up in Library",
       "%sourceLanguageTools_wordMenu_copy%": "Copy",
+      "%sourceLanguageTools_wordMenu_copyWithoutAccents%": "Copy without accents",
       "%sourceLanguageTools_wordMenu_copyWord%": "Word",
       "%sourceLanguageTools_wordMenu_copyPhrase%": "Phrase",
       "%sourceLanguageTools_wordMenu_copyClause%": "Clause",

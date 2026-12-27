@@ -159,3 +159,21 @@ export function getCopyTexts(
     verse: verseText(verse, translationWords, (words) => words, translationLineText),
   };
 }
+
+/** Hebrew cantillation marks (U+0591–U+05AF) and meteg (U+05BD); vowels, maqaf and sof pasuq stay */
+const HEBREW_ACCENTS = /[\u0591-\u05AF\u05BD]/g;
+
+/** Hebrew or Aramaic without its accents, for "Copy without accents" */
+export function withoutAccents(text: string): string {
+  return text.replace(HEBREW_ACCENTS, '');
+}
+
+/** The same texts without their accents */
+export function copyTextsWithoutAccents(texts: CopyTexts): CopyTexts {
+  return {
+    word: withoutAccents(texts.word),
+    phrase: texts.phrase === undefined ? undefined : withoutAccents(texts.phrase),
+    clause: withoutAccents(texts.clause),
+    verse: withoutAccents(texts.verse),
+  };
+}

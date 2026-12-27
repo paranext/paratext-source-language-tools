@@ -46,6 +46,7 @@ import {
 } from '../utils/highlight.utils';
 import {
   buildWordLocations,
+  copyTextsWithoutAccents,
   CopyTexts,
   getCopyTexts,
   WordAtPointer,
@@ -222,6 +223,23 @@ export function SourceLanguageTools({
   const copy = (text: string | undefined) => {
     if (text) navigator.clipboard.writeText(text).catch(() => {});
   };
+  // The four levels Copy offers, for the texts as shown or without their accents
+  const copyItems = (texts: CopyTexts | undefined) => (
+    <>
+      <ContextMenuItem onSelect={() => copy(texts?.word)}>
+        {localizedStrings['%sourceLanguageTools_wordMenu_copyWord%']}
+      </ContextMenuItem>
+      <ContextMenuItem disabled={!texts?.phrase} onSelect={() => copy(texts?.phrase)}>
+        {localizedStrings['%sourceLanguageTools_wordMenu_copyPhrase%']}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={() => copy(texts?.clause)}>
+        {localizedStrings['%sourceLanguageTools_wordMenu_copyClause%']}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={() => copy(texts?.verse)}>
+        {localizedStrings['%sourceLanguageTools_wordMenu_copyVerse%']}
+      </ContextMenuItem>
+    </>
+  );
 
   let body: ReactNode;
   switch (state.kind) {
@@ -285,24 +303,19 @@ export function SourceLanguageTools({
                 <ContextMenuSubTrigger>
                   {localizedStrings['%sourceLanguageTools_wordMenu_copy%']}
                 </ContextMenuSubTrigger>
-                <ContextMenuSubContent>
-                  <ContextMenuItem onSelect={() => copy(copyTexts?.word)}>
-                    {localizedStrings['%sourceLanguageTools_wordMenu_copyWord%']}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={!copyTexts?.phrase}
-                    onSelect={() => copy(copyTexts?.phrase)}
-                  >
-                    {localizedStrings['%sourceLanguageTools_wordMenu_copyPhrase%']}
-                  </ContextMenuItem>
-                  <ContextMenuItem onSelect={() => copy(copyTexts?.clause)}>
-                    {localizedStrings['%sourceLanguageTools_wordMenu_copyClause%']}
-                  </ContextMenuItem>
-                  <ContextMenuItem onSelect={() => copy(copyTexts?.verse)}>
-                    {localizedStrings['%sourceLanguageTools_wordMenu_copyVerse%']}
-                  </ContextMenuItem>
-                </ContextMenuSubContent>
+                <ContextMenuSubContent>{copyItems(copyTexts)}</ContextMenuSubContent>
               </ContextMenuSub>
+              {/* Only the Hebrew Source text has accents to leave out; a translation's are its spelling */}
+              {menuWord?.kind === 'source' && chapter?.sourceLanguage === 'hbo' && (
+                <ContextMenuSub>
+                  <ContextMenuSubTrigger>
+                    {localizedStrings['%sourceLanguageTools_wordMenu_copyWithoutAccents%']}
+                  </ContextMenuSubTrigger>
+                  <ContextMenuSubContent>
+                    {copyItems(copyTexts && copyTextsWithoutAccents(copyTexts))}
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+              )}
             </ContextMenuContent>
           </ContextMenu>
         </ContentZoomRoot>

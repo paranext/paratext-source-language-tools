@@ -45,6 +45,7 @@ export const SLT_STRING_KEYS = [
   '%sourceLanguageTools_roleLine%',
   '%sourceLanguageTools_wordMenu_lookUp%',
   '%sourceLanguageTools_wordMenu_copy%',
+  '%sourceLanguageTools_wordMenu_copyWithoutAccents%',
   '%sourceLanguageTools_wordMenu_copyWord%',
   '%sourceLanguageTools_wordMenu_copyPhrase%',
   '%sourceLanguageTools_wordMenu_copyClause%',

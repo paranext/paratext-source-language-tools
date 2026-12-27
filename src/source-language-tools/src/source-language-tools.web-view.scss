@@ -39,8 +39,12 @@
 // Each line: the Source text right-aligned to the middle, the verse number in a narrow middle
 // column, the translation left-aligned beside it. Logical properties keep this right for an
 // Aligned translation in a right-to-left language. The three share one baseline: the Hebrew is
-// larger than the translation, so aligned at the top the translation would sit higher.
+// larger than the translation, so aligned at the top the translation would sit higher. Both also
+// have lines of one height (the Source text's: 1.75 times its font size), so a clause that wraps
+// keeps every line of both on a shared baseline, not just the first.
 .slt-line {
+  --slt-line-height: 2.625rem;
+
   align-items: baseline;
   column-gap: 0.25rem;
   display: grid;
@@ -66,7 +70,7 @@
 }
 
 .slt-source {
-  line-height: 1.75;
+  line-height: var(--slt-line-height);
 }
 
 .slt-hebrew {
@@ -77,6 +81,11 @@
 .slt-greek {
   font-family: 'SBL Greek', 'Gentium Plus', Cardo, 'Times New Roman', serif;
   font-size: 1.25rem;
+}
+
+// Greek is smaller than Hebrew, so its lines (and the translation's beside it) are lower
+.slt-line:has(.slt-greek) {
+  --slt-line-height: 2.1875rem;
 }
 
 // The Source text sits against the verse number column, and embedded clauses are indented away
@@ -93,7 +102,7 @@
 
 .slt-translation {
   font-size: 1.05rem;
-  line-height: 1.75;
+  line-height: var(--slt-line-height);
   padding-inline-start: calc(var(--slt-depth, 0) * 2rem + 0.6rem);
 }
 

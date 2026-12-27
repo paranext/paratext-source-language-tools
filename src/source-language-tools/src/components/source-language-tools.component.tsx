@@ -164,10 +164,39 @@ export function SourceLanguageTools({
   );
   useEffect(() => setHovered(undefined), [chapter]);
 
-  // Bring the current verse into view when the reference or the chapter changes. Hidden case:
-  // scrolling does nothing in a hidden tab, so the effect also runs when the tab is shown again.
+  // A verse clicked here is already in view: becoming the current verse must not scroll it away
+  // from under the pointer
+  const clickedVerseIdRef = useRef<number | undefined>(undefined);
+  const clickSourceWord = useCallback(
+    (word: SourceWord, verse: AlignedVerse) => {
+      clickedVerseIdRef.current = verse.id;
+      onClickSourceWord(word, verse);
+    },
+    [onClickSourceWord],
+  );
+  const clickTranslationWord = useCallback(
+    (word: TranslationWord, verse: AlignedVerse) => {
+      clickedVerseIdRef.current = verse.id;
+      onClickTranslationWord(word, verse);
+    },
+    [onClickTranslationWord],
+  );
+  const clickVerse = useCallback(
+    (verse: AlignedVerse) => {
+      clickedVerseIdRef.current = verse.id;
+      onClickVerse(verse);
+    },
+    [onClickVerse],
+  );
+
+  // Bring the current verse into view when the reference or the chapter changes, unless it was
+  // clicked here. Hidden case: scrolling does nothing in a hidden tab, so the effect also runs when
+  // the tab is shown again.
   useEffect(() => {
     if (!isViewVisible || currentVerseId === undefined) return;
+    const wasClicked = clickedVerseIdRef.current === currentVerseId;
+    clickedVerseIdRef.current = undefined;
+    if (wasClicked) return;
     const element = scrollRef.current?.querySelector(`[data-verse-id="${currentVerseId}"]`);
     element?.scrollIntoView({ block: 'start' });
   }, [currentVerseId, chapter, view, isViewVisible]);
@@ -217,8 +246,8 @@ export function SourceLanguageTools({
     [menuWord, chapter, highlightIndex],
   );
   const lookUpMenuWord = () => {
-    if (menuWord?.kind === 'source') onClickSourceWord(menuWord.word, menuWord.verse);
-    else if (menuWord) onClickTranslationWord(menuWord.word, menuWord.verse);
+    if (menuWord?.kind === 'source') clickSourceWord(menuWord.word, menuWord.verse);
+    else if (menuWord) clickTranslationWord(menuWord.word, menuWord.verse);
   };
   const copy = (text: string | undefined) => {
     if (text) navigator.clipboard.writeText(text).catch(() => {});
@@ -289,9 +318,9 @@ export function SourceLanguageTools({
                   titleOfTranslationWord={titleOfTranslationWord}
                   currentVerseId={currentVerseId}
                   onHoverWord={onHoverWord}
-                  onClickSourceWord={onClickSourceWord}
-                  onClickTranslationWord={onClickTranslationWord}
-                  onClickVerse={onClickVerse}
+                  onClickSourceWord={clickSourceWord}
+                  onClickTranslationWord={clickTranslationWord}
+                  onClickVerse={clickVerse}
                 />
               </div>
             </ContextMenuTrigger>

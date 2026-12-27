@@ -118,43 +118,6 @@ globalThis.webViewComponent = function SourceLanguageToolsWebView({
     [chapter, chapterNum, translationScrRef.verseNum],
   );
 
-  const showInLibrary = useCallback(
-    (word: SourceWord, verse: AlignedVerse) => {
-      if (!chapter) return;
-      setDismissedFocusNumber(focusNumber);
-      papi.commands
-        .sendCommand('sourceLanguageTools.showWordInLibrary', {
-          marbleWordId: word.marbleWordId,
-          senseId: word.senseId,
-          lemma: word.lemma,
-          sourceLanguage: chapter.sourceLanguage,
-          book: chapter.book,
-          chapter: verse.chapter,
-          verse: verse.verse,
-        })
-        .catch((e) => logger.warn(`Could not show the word in the Library: ${getErrorMessage(e)}`));
-    },
-    [chapter, focusNumber],
-  );
-
-  const onClickTranslationWord = useCallback(
-    (word: TranslationWord, verse: AlignedVerse) => {
-      if (!chapter) return;
-      const link = chapter.links.find((candidate) =>
-        candidate.translationWordIds.includes(word.id),
-      );
-      if (!link) return;
-      const sourceWord = pickLinkedSourceWord(
-        word.text,
-        verse.lines
-          .flatMap((line) => line.source)
-          .filter((candidate) => link.sourceWordIds.includes(candidate.id)),
-      );
-      if (sourceWord) showInLibrary(sourceWord, verse);
-    },
-    [chapter, showInLibrary],
-  );
-
   // A verse row is numbered in the Aligned translation's versification; it goes to the scroll group
   // in the numbering of the project that set the group's reference.
   const onClickVerse = useCallback(
@@ -171,6 +134,50 @@ globalThis.webViewComponent = function SourceLanguageToolsWebView({
       );
     },
     [book, translationVersification, scrollGroupId, sourceProjectId, setScrRef],
+  );
+
+  const showInLibrary = useCallback(
+    (word: SourceWord, verse: AlignedVerse) => {
+      if (!chapter) return;
+      setDismissedFocusNumber(focusNumber);
+      // The word's verse becomes the current verse, as a click on its number would make it
+      if (verse.id !== currentVerseId) onClickVerse(verse);
+      papi.commands
+        .sendCommand('sourceLanguageTools.showWordInLibrary', {
+          marbleWordId: word.marbleWordId,
+          senseId: word.senseId,
+          lemma: word.lemma,
+          sourceLanguage: chapter.sourceLanguage,
+          book: chapter.book,
+          chapter: verse.chapter,
+          verse: verse.verse,
+        })
+        .catch((e) => logger.warn(`Could not show the word in the Library: ${getErrorMessage(e)}`));
+    },
+    [chapter, focusNumber, currentVerseId, onClickVerse],
+  );
+
+  const onClickTranslationWord = useCallback(
+    (word: TranslationWord, verse: AlignedVerse) => {
+      if (!chapter) return;
+      const link = chapter.links.find((candidate) =>
+        candidate.translationWordIds.includes(word.id),
+      );
+      // A word without a Link has nothing to show in the Library, but its verse still becomes the
+      // current verse
+      if (!link) {
+        if (verse.id !== currentVerseId) onClickVerse(verse);
+        return;
+      }
+      const sourceWord = pickLinkedSourceWord(
+        word.text,
+        verse.lines
+          .flatMap((line) => line.source)
+          .filter((candidate) => link.sourceWordIds.includes(candidate.id)),
+      );
+      if (sourceWord) showInLibrary(sourceWord, verse);
+    },
+    [chapter, showInLibrary, currentVerseId, onClickVerse],
   );
 
   return (

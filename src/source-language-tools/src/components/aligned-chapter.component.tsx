@@ -182,7 +182,9 @@ function Line({
                   className={`slt-word${roleClass(word.role)}${highlightClass(
                     highlight.strongTranslation.has(word.id),
                     highlight.lightTranslation.has(word.id),
-                  )}${focus.translation.has(word.id) ? ' slt-focus' : ''}`}
+                  )}${focus.translation.has(word.id) ? ' slt-focus' : ''}${
+                    word.isAdded ? ' slt-added' : ''
+                  }`}
                   title={titleOfTranslationWord(word)}
                   data-slt-word="translation"
                   data-slt-word-id={word.id}

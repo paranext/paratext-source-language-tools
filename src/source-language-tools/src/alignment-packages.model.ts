@@ -11,6 +11,7 @@ import type {
   SourceWord,
   TranslationWord,
 } from 'source-language-tools';
+import { markAddedWords } from './utils/added-words.utils';
 
 /**
  * Aligned translations SLT looks for, in the order its picker lists them. Each has one Alignment
@@ -301,6 +302,8 @@ export class AlignmentPackages {
       };
       lines.get(asNumber(row.line_id))?.translation.push(word);
     });
+
+    linesByVerse.forEach((verseLines) => markAddedWords(verseLines));
 
     const verses: AlignedVerse[] = verseRows.map((row) => ({
       id: asNumber(row.verse_id),

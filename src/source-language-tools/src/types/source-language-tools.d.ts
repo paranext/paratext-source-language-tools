@@ -64,6 +64,11 @@ declare module 'source-language-tools' {
     gap: boolean;
     /** True when no space comes before the word */
     glue: boolean;
+    /**
+     * True for a word the translators supplied, which the translation marks with braces ({gave});
+     * the braces are taken out of `pre` and `post`, and SLT shows the word in italics
+     */
+    isAdded?: boolean;
     /** Chapter in the Aligned translation's versification */
     chapter: number;
     /** Verse in the Aligned translation's versification */

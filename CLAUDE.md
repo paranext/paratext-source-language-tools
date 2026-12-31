@@ -18,7 +18,7 @@ A Platform.Bible / Paratext 10 **multi-extension** repo (forked from `paranext-m
 - SLT **only displays** alignments. Links are corrected in the Alignment tool, never here.
 - SLT reads prebuilt **Resource packages** made by the Alignment tool: SQLite files whose format is in [docs/resource-packages.md](docs/resource-packages.md). It never reads MACULA or Burrito files itself. Source words are identified by MARBLE word id.
 - Clicking a word hands off to the **Library** (the window the current UI calls "Dictionary"), a rebuild of `paranext-core/extensions/src/platform-lexical-tools`, through a command that names the word occurrence. Entries, images, maps, handbooks and other resources are shown there, not in SLT.
-- Open-access data ships with the extension: WLC and SBLGNT, with BSB (the default), LSG, ASVD, ONAV or SCB. Encumbered packages are installed by entitlement, never bundled.
+- Open-access data ships with the extension: WLC and SBLGNT, with BSB (the default), WEB, LSG, ASVD, ONAV or SCB. Encumbered packages are installed by entitlement, never bundled.
 - The product requirements are in the PRD "Exegetical research in the Source Languages"; the workspace CLAUDE.md summarises its decisions (layout, toolbar, right-click menu, this cycle's scope).
 
 ## Sibling repos (expected next to this one in `C:\GitHub\paratext\`)

@@ -19,7 +19,7 @@ import fs from 'fs';
 import path from 'path';
 
 const SOURCE_TEXT_IDS = ['WLC', 'SBLGNT'];
-const PACKAGE_IDS = ['BSB', 'LSG', 'ASVD', 'ONAV', 'SCB'];
+const PACKAGE_IDS = ['BSB', 'WEB', 'LSG', 'ASVD', 'ONAV', 'SCB'];
 const NOTICE_FILES = ['LICENSE.md', 'SOURCE.md', 'build-info.json'];
 
 const extensionRoot = path.resolve(__dirname, '..');

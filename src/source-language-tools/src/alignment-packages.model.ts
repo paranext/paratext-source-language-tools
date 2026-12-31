@@ -18,7 +18,7 @@ import { markAddedWords } from './utils/added-words.utils';
  * package per Source text, `assets/packages/<ID>/<ID>.<SOURCE>.alignment.sqlite`, put there by `npm
  * run install-packages`. A package that is not installed is skipped.
  */
-export const KNOWN_PACKAGE_IDS = ['BSB', 'LSG', 'ASVD', 'ONAV', 'SCB'];
+export const KNOWN_PACKAGE_IDS = ['BSB', 'WEB', 'LSG', 'ASVD', 'ONAV', 'SCB'];
 
 /**
  * Source texts SLT looks for. Each is `assets/packages/<SOURCE>/<SOURCE>.source.sqlite`, shared by
